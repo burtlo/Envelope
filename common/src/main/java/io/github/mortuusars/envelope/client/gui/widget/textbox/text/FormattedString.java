@@ -84,12 +84,12 @@ public class FormattedString extends ArrayList<Char> implements CharSequence, Fo
     // -- FormattedText
 
     @Override
-    public <T> @NotNull Optional<T> visit(ContentConsumer<T> acceptor) {
+    public <T> @NotNull Optional<T> visitUnbounded(ContentConsumer<T> acceptor) {
         return acceptor.accept(toStringWithoutFormatting());
     }
 
     @Override
-    public <T> @NotNull Optional<T> visit(StyledContentConsumer<T> acceptor, Style style) {
+    public <T> @NotNull Optional<T> visitUnbounded(StyledContentConsumer<T> acceptor, Style style) {
         return acceptor.accept(style, toString());
     }
 

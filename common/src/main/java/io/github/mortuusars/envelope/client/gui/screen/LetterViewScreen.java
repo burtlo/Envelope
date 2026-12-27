@@ -2,13 +2,13 @@ package io.github.mortuusars.envelope.client.gui.screen;
 
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundItemClosedPacket;
 import io.github.mortuusars.envelope.world.item.LetterItem;
 import io.github.mortuusars.envelope.world.item.component.LetterContent;
-import io.github.mortuusars.envelope.lib.mortaar.util.ItemAndStack;
+import io.github.mortuusars.mortaar.util.ItemAndStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -84,26 +84,28 @@ public class LetterViewScreen extends Screen {
     // -- Render
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        super.extractRenderState(guiGraphics);
 
         final int x = leftPos + 17;
         final int y = topPos + 21;
         int textColor = isService ? 0xFF8A4F3C : 0xFF7B593D;
 
         for (int i = 0; i < Math.min(lines.size(), maxTextLines); i++) {
-            guiGraphics.drawString(font, lines.get(i), x, y + i * font.lineHeight, textColor, false);
+            guiGraphics.text(font, lines.get(i), x, y + i * font.lineHeight, textColor, false);
         }
 
         if (isTattered) {
             guiGraphics.pose().pushMatrix();
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TATTERED_OVERLAY, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TATTERED_OVERLAY, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
             guiGraphics.pose().popMatrix();
         }
 
         @Nullable Style style = getComponentStyleAt(mouseX, mouseY);
         if (style != null && style.getHoverEvent() != null) {
-            guiGraphics.renderComponentHoverEffect(font, style, mouseX, mouseY);
+            guiGraphics.componentHoverEffect(font, style, mouseX, mouseY);
         } else {
             if (lines.size() > maxTextLines
                   && mouseX >= x && mouseX < x + maxTextWidth
@@ -114,7 +116,7 @@ public class LetterViewScreen extends Screen {
         }
     }
 
-    // 1.21.11: a screen over the game (not a menu) says so; Screen#renderBackground then draws the transparent
+    // 1.21.11: a screen over the game (not a menu) says so; Screen#extractBackground then draws the transparent
     // background and the subtitles that the HUD defers to it. Same as vanilla's BookEditScreen and sign screens.
     @Override
     public boolean isInGameUi() {
@@ -122,9 +124,9 @@ public class LetterViewScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, getBackgroundTexture(), leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        guiGraphics.blit(GuiPipeline.TEXTURED, getBackgroundTexture(), leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     public Identifier getBackgroundTexture() {

@@ -1,7 +1,7 @@
 package io.github.mortuusars.envelope.gametest;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTimeId;
+import io.github.mortuusars.mortaar.util.GameTimeId;
 import io.github.mortuusars.envelope.world.block.mailbox.MailboxBlockEntity;
 import io.github.mortuusars.envelope.world.item.component.Id;
 import io.github.mortuusars.envelope.world.item.component.PaybackSubject;
@@ -114,7 +114,7 @@ final class WorldState {
               .map(subject -> subject.id() + " " + subject.mail() + " -> " + subject.returnAddress() + " expires " + subject.expiresAt())
               .sorted().collect(Collectors.joining("; ")));
 
-        BackgroundDelivery background = BackgroundDelivery.get(level, "envelope_background_delivery");
+        BackgroundDelivery background = BackgroundDelivery.get(level, Envelope.resource("background_delivery"));
         state.put("background couriers (active)", String.valueOf(background.getActiveCouriers().size()));
         return state;
     }

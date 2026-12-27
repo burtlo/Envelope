@@ -1,7 +1,8 @@
 package io.github.mortuusars.envelope.command;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Either;
@@ -17,7 +18,7 @@ import io.github.mortuusars.envelope.world.mail.address.Address;
 import io.github.mortuusars.envelope.world.mail.MailService;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
 import io.github.mortuusars.envelope.world.mail.address.type.PlayerAddress;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTimeId;
+import io.github.mortuusars.mortaar.util.GameTimeId;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -37,10 +38,10 @@ import java.util.*;
 public class EnvelopeCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         dispatcher.register(Commands.literal("envelope")
-              .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)) // 1.21.11: permission level 2 = LEVEL_GAMEMASTERS
+              .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) // 1.21.11: permission level 2 = LEVEL_GAMEMASTERS
               .then(Commands.literal("mail")
                     .then(Commands.literal("send")
-                          .then(Commands.argument("mail", ItemArgument.item(context))
+                          .then(Commands.argument("mail", ItemArgument.item())
                                 .executes(c -> sendMail(c,
                                       ItemArgument.getItem(c, "mail"), Optional.empty(), Optional.empty()))
                                 .then(Commands.argument("sender", CompoundTagArgument.compoundTag())
@@ -54,7 +55,7 @@ public class EnvelopeCommand {
                                                   Optional.of(parseAddress(c, CompoundTagArgument.getCompoundTag(c, "sender"))),
                                                   Optional.of(parseAddress(c, CompoundTagArgument.getCompoundTag(c, "recipient")))))))))
                     .then(Commands.literal("broadcast")
-                          .then(Commands.argument("mail", ItemArgument.item(context))
+                          .then(Commands.argument("mail", ItemArgument.item())
                                 .executes(c -> broadcastMail(c, ItemArgument.getItem(c, "mail"), Address.UNKNOWN))
                                 .then(Commands.argument("sender", CompoundTagArgument.compoundTag())
                                       .executes(c -> broadcastMail(c,
@@ -71,15 +72,15 @@ public class EnvelopeCommand {
                                 .executes(c -> mailboxPosition(c, AddressArgument.getBlock(c, "address"))))))
               .then(Commands.literal("seal_lock")
                     .then(Commands.literal("create")
-                          .then(Commands.argument("owner", StringArgumentType.word())
+                          .then(Commands.argument("owner", StringArgument.word())
                                 .executes(c -> createSealLock(c,
-                                      Either.left(StringArgumentType.getString(c, "owner")))))
+                                      Either.left(StringArgument.getString(c, "owner")))))
                           .then(Commands.argument("lock", SealLockArgument.sealLock())
                                 .executes(c -> createSealLock(c, Either.right(SealLockArgument.getSealLock(c, "lock"))))))
                     .then(Commands.literal("unlock")
-                          .then(Commands.argument("owner", StringArgumentType.word())
+                          .then(Commands.argument("owner", StringArgument.word())
                                 .executes(c -> unlockSealLock(c,
-                                      Either.left(StringArgumentType.getString(c, "owner")))))
+                                      Either.left(StringArgument.getString(c, "owner")))))
                           .then(Commands.argument("lock", SealLockArgument.sealLock())
                                 .executes(c -> unlockSealLock(c, Either.right(SealLockArgument.getSealLock(c, "lock"))))))
                     .then(Commands.literal("list")
@@ -91,7 +92,7 @@ public class EnvelopeCommand {
 
     private static int sendMail(CommandContext<CommandSourceStack> context, ItemInput item, Optional<Address> from, Optional<Address> to) throws CommandSyntaxException {
         ServerLevel level = context.getSource().getLevel();
-        ItemStack mail = item.createItemStack(1, false);
+        ItemStack mail = item.createItemStack(1);
 
 
         Address recipient = to.orElse(Mail.getRecipientOrUnknown(mail));
@@ -126,7 +127,7 @@ public class EnvelopeCommand {
     private static int broadcastMail(CommandContext<CommandSourceStack> context, ItemInput item, Address sender) throws CommandSyntaxException {
         ServerLevel level = context.getSource().getLevel();
         MailService service = level.getEnvelopeMailService();
-        ItemStack mail = item.createItemStack(1, false);
+        ItemStack mail = item.createItemStack(1);
 
         Map<PlayerAddress, BlockAddress> defaultAddresses = service.getKnownPlayers().getDefaultAddresses();
 
@@ -154,7 +155,7 @@ public class EnvelopeCommand {
     }
 
     private static Address parseAddress(CommandContext<CommandSourceStack> context, CompoundTag tag) {
-        return Address.CODEC.parse(context.getSource().registryAccess().createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
+        return Address.CODEC.parse(context.getSource().holderLookups().createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
     }
 
     // -- Mailbox

@@ -78,7 +78,7 @@ public class BackgroundCourierSpawner extends Spawner {
 
         int duration = courier.getPhaseDuration(level, delivery, delivery.getPhase());
         int progress = delivery.getPhaseProgress();
-        float completeness = Mth.clamp(progress / (float) duration, 0f, 1f);
+        float completeness = Math.clamp(progress / (float) duration, 0f, 1f);
 
         return delivery.getRoute().getSegment(delivery.getPhase()).getCurrentLocation(level, completeness)
               .filter(level::isLoaded)

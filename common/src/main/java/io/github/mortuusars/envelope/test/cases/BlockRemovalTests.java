@@ -2,7 +2,7 @@ package io.github.mortuusars.envelope.test.cases;
 
 import com.mojang.serialization.DataResult;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.test.BuggerTests;
+import io.github.mortuusars.mortaar.bugger.test.BuggerTests;
 import io.github.mortuusars.envelope.world.block.LetterBlockEntity;
 import io.github.mortuusars.envelope.world.block.PackageBlockEntity;
 import io.github.mortuusars.envelope.world.block.mailbox.InboxStorage;

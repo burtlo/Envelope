@@ -4,7 +4,7 @@ import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
 import io.github.mortuusars.envelope.world.entity.PigeonVariant;
-import io.github.mortuusars.envelope.lib.mortaar.util.Time;
+import io.github.mortuusars.mortaar.util.Time;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -50,7 +50,7 @@ public class PigeonInStructureSpawner implements CustomSpawner {
             return 0;
         }
 
-        RandomSource randomSource = level.random;
+        RandomSource randomSource = level.getRandom();
         int x = (8 + randomSource.nextInt(24)) * (randomSource.nextBoolean() ? -1 : 1);
         int y = (8 + randomSource.nextInt(24)) * (randomSource.nextBoolean() ? -1 : 1);
         BlockPos spawnPos = player.blockPosition().offset(x, 0, y);
@@ -65,7 +65,7 @@ public class PigeonInStructureSpawner implements CustomSpawner {
                 return this.spawnInVillage(level, spawnPos);
             }
 
-            if (level.structureManager().getStructureWithPieceAt(spawnPos, Envelope.Tags.Structures.PIGEONS_SPAWN_IN).isValid()) {
+            if (level.structureManager().getStructureWithPieceAt(spawnPos, Envelope.Tags.Structures.PIGEONS_SPAWN_IN) != null) {
                 return this.spawnInStructure(level, spawnPos);
             }
         }

@@ -12,7 +12,7 @@ public class RequestedItemSlot extends Slot {
 //    private int previewTagIndex = 0;
 
     public RequestedItemSlot(Container container, int slot, int x, int y, StackIngredient ingredient) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Section.CONTAINER);
         this.ingredient = ingredient;
     }
 

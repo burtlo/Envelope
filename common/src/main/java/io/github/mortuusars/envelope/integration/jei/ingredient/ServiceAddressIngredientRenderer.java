@@ -2,16 +2,16 @@ package io.github.mortuusars.envelope.integration.jei.ingredient;
 
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.world.mail.delivery.CourierProperties;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.util.EnvelopeSymbols;
 import io.github.mortuusars.envelope.world.mail.address.AddressFormatter;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTime;
+import io.github.mortuusars.mortaar.util.GameTime;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.item.TooltipFlag;
@@ -21,7 +21,7 @@ import java.util.List;
 
 public class ServiceAddressIngredientRenderer implements IIngredientRenderer<ServiceAddress> {
     @Override
-    public void render(GuiGraphics guiGraphics, ServiceAddress ingredient) {
+    public void render(GuiGraphicsExtractor guiGraphics, ServiceAddress ingredient) {
         Font font = Minecrft.get().font;
 
         StringBuilder initials = new StringBuilder();
@@ -41,7 +41,7 @@ public class ServiceAddressIngredientRenderer implements IIngredientRenderer<Ser
         guiGraphics.pose().popMatrix();
     }
 
-    private static void text(GuiGraphics guiGraphics, Font font, String string, int x, int y) {
+    private static void text(GuiGraphicsExtractor guiGraphics, Font font, String string, int x, int y) {
         int mainColor = Colors.ADDRESS_NEUTRAL;
         int shadowColor = 0xFF453723; // 1.21.11: text with alpha 0 is not drawn
         int outlineColor = 0xFF63533C;

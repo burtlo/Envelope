@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:letter_and_quill"
+        "recipes": "envelope:letter_and_quill"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

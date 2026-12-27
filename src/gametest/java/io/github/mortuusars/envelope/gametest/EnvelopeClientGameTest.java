@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
-import net.fabricmc.fabric.api.recipe.v1.FabricRecipeManager;
+import net.fabricmc.fabric.api.recipe.v1.FabricRecipeAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -59,7 +59,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
         Map<String, String> before;
 
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-            singleplayer.getClientWorld().waitForChunksRender();
+            singleplayer.getConnection().waitForChunksRender();
 
             runBuggerTests(singleplayer, results, problems);
             checkRecipeSync(context, singleplayer, results, problems);
@@ -71,6 +71,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
             ScreenShots.run(context, singleplayer, problems);
             ContainerClicks.run(context, singleplayer, results, problems);
             MailServices.run(context, singleplayer, results, problems);
+            FallsAndPackets.run(context, singleplayer, results, problems);
 
             singleplayer.getServer().runOnServer(WorldState::populate);
             // Let the mail service pick up the new delivery (pending couriers become active on its next tick)
@@ -80,7 +81,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
         }
 
         try (TestSingleplayerContext reopened = save.open()) {
-            reopened.getClientWorld().waitForChunksRender();
+            reopened.getConnection().waitForChunksRender();
             Map<String, String> after = reopened.getServer().computeOnServer(WorldState::describe);
 
             List<String> lines = new ArrayList<>();
@@ -115,14 +116,14 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
         List<String> lines = new ArrayList<>();
         try (net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext server = context.worldBuilder().createServer()) {
             lines.add("OK    dedicated server started");
-            try (net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection connection = server.connect()) {
-                connection.getClientWorld().waitForChunksRender();
+            try (net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection connection = server.connect()) {
+                connection.waitForChunksRender();
                 lines.add("OK    client joined and rendered chunks");
 
                 int onServer = server.computeOnServer(s -> (int) s.getRecipeManager().getRecipes().stream()
                       .filter(holder -> holder.value().getType() == Envelope.RecipeTypes.MAILING.get()).count());
                 int onClient = context.computeOnClient(client ->
-                      ((FabricRecipeManager) client.level.recipeAccess()).getSynchronizedRecipes()
+                      ((FabricRecipeAccess) client.level.recipeAccess()).getSynchronizedRecipes()
                             .getAllOfType(Envelope.RecipeTypes.MAILING.get()).size());
                 lines.add((onServer == onClient && onServer > 0 ? "OK    " : "FAIL  ") + "mailing recipes: server " + onServer + ", client " + onClient);
                 if (onServer != onClient || onServer == 0) {
@@ -153,7 +154,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                 context.waitTicks(10);
                 context.takeScreenshot("dedicated_server_mailbox");
                 lines.add("OK    mailbox menu opened by the server is shown on the client");
-                context.runOnClient(client -> { if (client.screen != null) client.screen.onClose(); });
+                context.runOnClient(client -> { if (client.gui.screen() != null) client.gui.screen().onClose(); });
                 context.waitTicks(5);
 
                 // The test command through the real command dispatcher, as an operator on a dedicated server
@@ -242,10 +243,10 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                     .filter(holder -> net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER
                           .getKey(holder.value().getSerializer()).getNamespace().equals(Envelope.ID)).count());
         int onClient = context.computeOnClient(client ->
-              ((FabricRecipeManager) client.level.recipeAccess()).getSynchronizedRecipes()
+              ((FabricRecipeAccess) client.level.recipeAccess()).getSynchronizedRecipes()
                     .getAllOfType(Envelope.RecipeTypes.MAILING.get()).size());
         int envelopeOnClient = context.computeOnClient(client ->
-              (int) ((FabricRecipeManager) client.level.recipeAccess()).getSynchronizedRecipes().recipes().stream()
+              (int) ((FabricRecipeAccess) client.level.recipeAccess()).getSynchronizedRecipes().recipes().stream()
                     .filter(holder -> holder.id().identifier().getNamespace().equals(Envelope.ID)).count());
 
         write(results.resolve("recipe_sync.txt"), List.of(
@@ -267,7 +268,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                     .map(holder -> holder.id().identifier().toString())
                     .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new)));
         java.util.Set<String> clientIds = context.computeOnClient(client ->
-              ((FabricRecipeManager) client.level.recipeAccess()).getSynchronizedRecipes().recipes().stream()
+              ((FabricRecipeAccess) client.level.recipeAccess()).getSynchronizedRecipes().recipes().stream()
                     .filter(holder -> holder.id().identifier().getNamespace().equals(Envelope.ID))
                     .map(holder -> holder.id().identifier().toString())
                     .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new)));
@@ -309,7 +310,7 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                 net.minecraft.resources.Identifier modelId = new ItemStack(item).get(net.minecraft.core.component.DataComponents.ITEM_MODEL);
                 boolean hasModel = modelId != null
                       && !(client.getModelManager().getItemModel(modelId) instanceof net.minecraft.client.renderer.item.MissingItemModel);
-                boolean hasName = net.minecraft.client.resources.language.I18n.exists(item.getDescriptionId());
+                boolean hasName = net.minecraft.locale.Language.getInstance().has(item.getDescriptionId());
                 if (!hasModel) missingModels++;
                 if (!hasName) missingNames++;
                 output.add((hasModel ? "model ok  " : "NO MODEL  ") + (hasName ? "name ok  " : "NO NAME  ") + id);
@@ -319,12 +320,12 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                 net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
                 if (!id.getNamespace().equals(Envelope.ID)) continue;
                 blocks++;
-                boolean hasName = net.minecraft.client.resources.language.I18n.exists(block.getDescriptionId());
+                boolean hasName = net.minecraft.locale.Language.getInstance().has(block.getDescriptionId());
                 if (!hasName) missingBlockNames++;
                 int missingHere = 0;
                 for (net.minecraft.world.level.block.state.BlockState state : block.getStateDefinition().getPossibleStates()) {
                     states++;
-                    if (client.getModelManager().getBlockModelShaper().getBlockModel(state) == client.getModelManager().getMissingBlockStateModel()) {
+                    if (client.getModelManager().getBlockStateModelSet().get(state) == client.getModelManager().getBlockStateModelSet().missingModel()) {
                         missingHere++;
                     }
                 }
@@ -471,13 +472,13 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
             singleplayer.getServer().runOnServer(server -> {
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
                 player.setGameMode(GameType.SPECTATOR);
-                server.overworld().setDayTime(6000);
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set 6000");
                 server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "gamerule advance_time false");
                 BlockPos ground = player.blockPosition();
                 player.teleportTo(server.overworld(), ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, java.util.Set.of(), 0, 10, true);
             });
             context.runOnClient(client -> {
-                client.options.hideGui = true;
+                if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
                 client.options.fov().set(30);
             });
             context.waitTicks(10);
@@ -530,10 +531,10 @@ public class EnvelopeClientGameTest implements FabricClientGameTest {
                 return blocks.size();
             });
             context.waitTicks(20);
-            singleplayer.getClientWorld().waitForChunksRender();
+            singleplayer.getConnection().waitForChunksRender();
             context.takeScreenshot("blocks_all_" + placed);
 
-            context.runOnClient(client -> client.options.hideGui = false);
+            context.runOnClient(client -> { if (client.gui.hud.isHidden()) client.gui.hud.toggle(); });
             singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().setGameMode(GameType.CREATIVE));
             context.waitTicks(5);
         }

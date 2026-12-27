@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.block.occupiable;
 
+import net.minecraft.world.entity.EntitySpawnRequest;
 import io.github.mortuusars.envelope.Envelope;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -155,7 +156,7 @@ public interface Occupiable {
         CompoundTag tag = occupant.entityData().copyTag();
         cleanupOccupantEntityTag(tag);
 
-        @Nullable Entity entity = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, EntityProcessor.NOP); // 1.21.11 signature, as BeehiveBlockEntity
+        @Nullable Entity entity = EntityType.loadEntityRecursive(tag, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), EntityProcessor.NOP); // 1.21.11 signature, as BeehiveBlockEntity
         if (entity == null || !canBeOccupiedBy(entity)) {
             return null;
         }

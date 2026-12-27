@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.mail;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import com.google.common.base.Preconditions;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
@@ -106,13 +107,13 @@ public class MailService {
 
     public @NotNull KnownPlayers getKnownPlayers() {
         return knownPlayers == null
-              ? knownPlayers = KnownPlayers.get(level, "envelope_players")
+              ? knownPlayers = KnownPlayers.get(level, Envelope.resource("players"))
               : knownPlayers;
     }
 
     public @NotNull BackgroundDelivery getBackgroundDelivery() {
         return backgroundDelivery == null
-              ? backgroundDelivery = BackgroundDelivery.get(level, "envelope_background_delivery")
+              ? backgroundDelivery = BackgroundDelivery.get(level, Envelope.resource("background_delivery"))
               : backgroundDelivery;
     }
 
@@ -197,7 +198,7 @@ public class MailService {
                     ? Component.translatable("letter.envelope.courier_death_notice.mail_lost_" + courier.getRandom().nextInt(6),
                     delivery.getMail().getHoverName().copy()
                           .withStyle(Style.EMPTY.withUnderlined(true)
-                                .withHoverEvent(new HoverEvent.ShowItem(delivery.getMail()))))
+                                .withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(delivery.getMail())))))
                     : CommonComponents.EMPTY)
               .append(Component.translatable("letter.envelope.courier_death_notice.condolence_" + courier.getRandom().nextInt(5),
                     courier.getName()))

@@ -13,7 +13,7 @@ public class GhostSlot extends Slot {
     private final Predicate<ItemStack> filter;
 
     public GhostSlot(Container container, int slot, int x, int y, Predicate<ItemStack> filter) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Section.CONTAINER);
         this.filter = filter;
     }
 
@@ -50,7 +50,7 @@ public class GhostSlot extends Slot {
     }
 
     public void setCount(int count) {
-        count = Mth.clamp(count, 1, getMaxStackSize(getItem()));
+        count = Math.clamp(count, 1, getMaxStackSize(getItem()));
         if (getItem().getCount() != count) {
             setByPlayer(getItem().copyWithCount(count));
         }

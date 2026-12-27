@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.block;
 
+import net.minecraft.core.HolderGetter;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.PackageItem;
 import net.minecraft.core.BlockPos;
@@ -99,7 +100,7 @@ public class PackageBlockEntity extends BlockEntity {
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public @NotNull CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

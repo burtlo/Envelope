@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.inventory;
 
+import io.github.mortuusars.mortaar.Registrar;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.network.packet.clientbound.ClientboundMailboxMenuMailRemovedPacket;
 import io.github.mortuusars.envelope.network.packet.clientbound.ClientboundMailboxMenuSetMailPacket;
@@ -55,19 +56,19 @@ public class MailboxMenu extends AbstractContainerMenu {
         this.blockEntity = be;
         setMail(mail);
 
-        addSlot(new Slot(be, MailboxBlockEntity.SLOT_MAIL, 222, 37) {
+        addSlot(new Slot(be, MailboxBlockEntity.SLOT_MAIL, 222, 37, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return be.canPlaceItem(MailboxBlockEntity.SLOT_MAIL, stack);
             }
         });
-        addSlot(new Slot(be, MailboxBlockEntity.SLOT_PIGEON_FOOD, 194, 21) {
+        addSlot(new Slot(be, MailboxBlockEntity.SLOT_PIGEON_FOOD, 194, 21, Slot.Section.FUEL) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return be.canPlaceItem(MailboxBlockEntity.SLOT_PIGEON_FOOD, stack);
             }
         });
-        addSlot(new Slot(be, MailboxBlockEntity.SLOT_BAT_FOOD, 194, 53) {
+        addSlot(new Slot(be, MailboxBlockEntity.SLOT_BAT_FOOD, 194, 53, Slot.Section.FUEL) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return be.canPlaceItem(MailboxBlockEntity.SLOT_BAT_FOOD, stack);
@@ -84,11 +85,22 @@ public class MailboxMenu extends AbstractContainerMenu {
         this(Envelope.MenuTypes.MAILBOX.get(), id, playerInventory, pos, address, mail);
     }
 
-    public static MailboxMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        BlockPos mailboxPos = buffer.readBlockPos();
-        BlockAddress address = BlockAddress.STREAM_CODEC.decode(buffer);
-        List<ItemStack> mail = ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(buffer);
-        return new MailboxMenu(id, inventory, mailboxPos, address, mail);
+    public static MailboxMenu fromNetwork(int id, Inventory inventory, MenuData data) {
+        return new MailboxMenu(id, inventory, data.pos(), data.address(), data.mail());
+    }
+
+    public record MenuData(BlockPos pos, BlockAddress address, List<ItemStack> mail) implements Registrar.MenuData<MenuData> {
+        public static final StreamCodec<RegistryFriendlyByteBuf, MenuData> STREAM_CODEC = StreamCodec.composite(
+              BlockPos.STREAM_CODEC, MenuData::pos,
+              BlockAddress.STREAM_CODEC, MenuData::address,
+              ItemStack.OPTIONAL_LIST_STREAM_CODEC, MenuData::mail,
+              MenuData::new
+        );
+
+        @Override
+        public StreamCodec<RegistryFriendlyByteBuf, MenuData> streamCodec() {
+            return STREAM_CODEC;
+        }
     }
 
     @Override
@@ -174,13 +186,13 @@ public class MailboxMenu extends AbstractContainerMenu {
     protected void addPlayerSlots(Inventory playerInventory, int x, int y) {
         // Hotbar
         for (int slot = 0; slot < 9; slot++) {
-            addSlot(new Slot(playerInventory, slot, x + slot * 18, y + 58));
+            addSlot(new Slot(playerInventory, slot, x + slot * 18, y + 58, Slot.Section.HOTBAR));
         }
 
         // Inventory
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(playerInventory, (column + row * 9) + 9, x + column * 18, y + row * 18));
+                addSlot(new Slot(playerInventory, (column + row * 9) + 9, x + column * 18, y + row * 18, Slot.Section.INVENTORY));
             }
         }
     }

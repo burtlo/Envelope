@@ -1,9 +1,15 @@
 package io.github.mortuusars.envelope.world.item.component;
 
+import java.util.stream.Stream;
+import java.util.stream.IntStream;
+import java.util.Optional;
+import java.util.Iterator;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.util.ExtraCodecs;
 import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
 import io.github.mortuusars.envelope.Envelope;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -20,28 +26,53 @@ import java.util.List;
 public final class PackageContents implements RecipeInput, TooltipComponent {
     public static final int SLOTS = 6;
 
-    public static final Codec<PackageContents> CODEC = ItemStack.OPTIONAL_CODEC.listOf(0, SLOTS)
-            .xmap(PackageContents::new, PackageContents::getItemsTrimmed);
-    public static final StreamCodec<RegistryFriendlyByteBuf, PackageContents> STREAM_CODEC = ItemStack.OPTIONAL_STREAM_CODEC
-            .apply(ByteBufCodecs.list(SLOTS))
-            .map(PackageContents::new, PackageContents::getItemsTrimmed);
+    public static final Codec<PackageContents> CODEC = ExtraCodecs.optionalEmptyMap(ItemStackTemplate.CODEC).listOf(0, SLOTS)
+            .xmap(PackageContents::fromTemplates, PackageContents::getTemplatesTrimmed);
+    public static final StreamCodec<RegistryFriendlyByteBuf, PackageContents> STREAM_CODEC = ItemStackTemplate.STREAM_CODEC
+            .apply(ByteBufCodecs::optional)
+            .<List<Optional<ItemStackTemplate>>>apply(ByteBufCodecs.list(SLOTS))
+            .map(PackageContents::fromTemplates, PackageContents::getTemplatesTrimmed);
 
     public static final PackageContents EMPTY = new PackageContents(Collections.emptyList());
 
-    private final List<ItemStack> items;
+    /**
+     * Contents are kept as templates, because this component can be parsed from data (loot tables, recipes)
+     * before items have their components, when an ItemStack cannot be created yet.
+     */
+    private final List<Optional<ItemStackTemplate>> templates;
+    private @Nullable List<ItemStack> items;
+
+    private PackageContents(Stream<Optional<ItemStackTemplate>> templates) {
+        List<Optional<ItemStackTemplate>> slots = new ArrayList<>(Collections.nCopies(SLOTS, Optional.empty()));
+        Iterator<Optional<ItemStackTemplate>> iterator = templates.limit(SLOTS).iterator();
+        for (int i = 0; iterator.hasNext(); i++) {
+            slots.set(i, iterator.next());
+        }
+        this.templates = List.copyOf(slots);
+    }
 
     public PackageContents(List<ItemStack> items) {
-        this.items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
-        for (int i = 0; i < Math.min(items.size(), SLOTS); i++) {
-            this.items.set(i, items.get(i));
-        }
+        this(items.stream().map(PackageContents::toTemplate));
     }
 
     public PackageContents(Container container) {
-        this.items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
-        for (int i = 0; i < Math.min(container.getContainerSize(), SLOTS); i++) {
-            this.items.set(i, container.getItem(i));
+        this(IntStream.range(0, container.getContainerSize()).mapToObj(container::getItem).map(PackageContents::toTemplate));
+    }
+
+    private static PackageContents fromTemplates(List<Optional<ItemStackTemplate>> templates) {
+        return new PackageContents(templates.stream());
+    }
+
+    private static Optional<ItemStackTemplate> toTemplate(ItemStack stack) {
+        return stack.isEmpty() ? Optional.empty() : Optional.of(ItemStackTemplate.fromNonEmptyStack(stack));
+    }
+
+    private List<Optional<ItemStackTemplate>> getTemplatesTrimmed() {
+        int size = templates.size();
+        while (size > 0 && templates.get(size - 1).isEmpty()) {
+            size--;
         }
+        return templates.subList(0, size);
     }
 
     public static PackageContents of(ItemStack stack) {
@@ -51,17 +82,20 @@ public final class PackageContents implements RecipeInput, TooltipComponent {
     // --
 
     public boolean isEmpty() {
-        return this == EMPTY || getItems().isEmpty() || getItems().stream().allMatch(ItemStack::isEmpty);
+        return templates.stream().allMatch(Optional::isEmpty);
     }
 
     public int size() {
-        return items.size();
+        return templates.size();
     }
 
     /**
      * Items should not be modified. Use {@link PackageContents#copyItems()} if modification is needed.
      */
     public List<ItemStack> getItems() {
+        if (items == null) {
+            items = templates.stream().map(template -> template.map(ItemStackTemplate::create).orElse(ItemStack.EMPTY)).toList();
+        }
         return items;
     }
 
@@ -71,7 +105,7 @@ public final class PackageContents implements RecipeInput, TooltipComponent {
      * Items should not be modified. Use {@link PackageContents#copyItems()} if modification is needed.
      */
     public List<ItemStack> getItemsTrimmed() {
-        List<ItemStack> list = new ArrayList<>(items);
+        List<ItemStack> list = new ArrayList<>(getItems());
         for (int i = list.size() - 1; i >= 0; i--) {
             if (!list.get(i).isEmpty()) {
                 break;
@@ -85,7 +119,7 @@ public final class PackageContents implements RecipeInput, TooltipComponent {
      * Item should not be modified. Copy the stack if modification is needed.
      */
     public @NotNull ItemStack getItem(int index) {
-        return index < size() ? items.get(index) : ItemStack.EMPTY;
+        return index < size() ? getItems().get(index) : ItemStack.EMPTY;
     }
 
     /**
@@ -99,25 +133,23 @@ public final class PackageContents implements RecipeInput, TooltipComponent {
      * Returned items can be modified safely.
      */
     public List<ItemStack> copyItems() {
-        return Lists.transform(this.items, ItemStack::copy);
+        return Lists.transform(getItems(), ItemStack::copy);
     }
 
     // --
 
-    @SuppressWarnings("deprecation")
     public boolean equals(Object another) {
         return this == another ||
               (another instanceof PackageContents packageContents
-                    && ItemStack.listMatches(this.items, packageContents.items));
+                    && templates.equals(packageContents.templates));
     }
 
-    @SuppressWarnings("deprecation")
     public int hashCode() {
-        return ItemStack.hashStackList(this.items);
+        return templates.hashCode();
     }
 
     public String toString() {
-        return "PackageContents" + this.items;
+        return "PackageContents" + templates;
     }
 
     // --

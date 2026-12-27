@@ -51,7 +51,7 @@ public class Mailing {
         int experience = 0;
 
         do {
-            if (!outputContainer.canAddItem(recipe.assemble(input, input.level().registryAccess()))) {
+            if (!outputContainer.canAddItem(recipe.assemble(input))) {
                 break;
             }
 

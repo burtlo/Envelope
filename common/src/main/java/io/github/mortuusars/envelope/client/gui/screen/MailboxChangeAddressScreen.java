@@ -1,8 +1,9 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import net.minecraft.core.Holder;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.world.mail.address.AllAddresses;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundMailboxAddressTagApplyPacket;
 import io.github.mortuusars.envelope.world.item.AddressTagItem;
@@ -40,7 +41,7 @@ public class MailboxChangeAddressScreen extends AbstractMailboxAddressScreen {
 
     @Override
     protected void onConfirm() {
-        Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(Envelope.SoundEvents.UI_WRITE.get(), 1f));
+        Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(Envelope.SoundEvents.UI_WRITE.get())));
         if (Config.Server.MAILBOX_ADDRESS_EXPERIENCE_LEVELS_COST.get() > 0) {
             player.level().playSound(player, pos, Envelope.SoundEvents.MAILBOX_CONNECT.get(), SoundSource.BLOCKS);
         }

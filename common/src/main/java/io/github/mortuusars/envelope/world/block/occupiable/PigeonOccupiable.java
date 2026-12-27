@@ -12,7 +12,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public interface PigeonOccupiable extends Occupiable {
     @Override
     default boolean canBeOccupiedBy(Entity entity) {
-        return entity.getType().is(Envelope.Tags.EntityTypes.PIGEONHOLE_INHABITORS);
+        return entity.is(Envelope.Tags.EntityTypes.PIGEONHOLE_INHABITORS);
     }
 
     @Override

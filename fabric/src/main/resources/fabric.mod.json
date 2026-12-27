@@ -21,26 +21,23 @@
     ],
     "client": [
       "io.github.mortuusars.envelope.fabric.EnvelopeFabricClient"
-    ],
-    "jei_mod_plugin": [
-      "io.github.mortuusars.envelope.integration.jei.EnvelopeJeiPlugin"
     ]
   },
   "mixins": [
     "${mod_id}-fabric.mixins.json",
-    "${mod_id}-common.mixins.json",
-    "envelope-mortaar-common.mixins.json",
-    "envelope-mortaar-fabric.mixins.json"
+    "${mod_id}-common.mixins.json"
   ],
   "depends": {
-    "minecraft": "~1.21.11",
-    "fabric": "*",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
     "fabric-api": "*",
-    "forgeconfigapiport": ">=21.11.0"
+    "forgeconfigapiport": ">=26.4",
+    "mortaar": ">=1.7.8"
   },
   "custom": {
     "loom:injected_interfaces": {
-      "net/minecraft/class_3218": [
+      "net/minecraft/server/level/ServerLevel": [
         "io/github/mortuusars/envelope/world/mail/MailServiceHolder"
       ]
     }

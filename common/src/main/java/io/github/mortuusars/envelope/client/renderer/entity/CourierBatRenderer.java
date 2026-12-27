@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
  */
 @Environment(EnvType.CLIENT)
 public class CourierBatRenderer extends MobRenderer<CourierBat, CourierBatRenderState, CourierBatModel> {
-    private static final Identifier BAT_LOCATION = Identifier.withDefaultNamespace("textures/entity/bat.png");
+    private static final Identifier BAT_LOCATION = Identifier.withDefaultNamespace("textures/entity/bat/bat.png");
 
     public CourierBatRenderer(EntityRendererProvider.Context context) {
         super(context, new CourierBatModel(context.bakeLayer(ModelLayers.BAT)), 0.25F);

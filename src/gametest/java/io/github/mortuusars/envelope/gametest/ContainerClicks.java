@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.state.properties.ComparatorMode;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -39,7 +38,7 @@ import java.util.function.Supplier;
 
 /**
  * Port tests (1.21.11): clicking slots in Envelope's container screens through the client's own click path
- * (MultiPlayerGameMode#handleInventoryMouseClick, which since 1.21.5 hashes the components of the stacks it sends),
+ * (MultiPlayerGameMode#handleContainerInput, which since 1.21.5 hashes the components of the stacks it sends),
  * and checking on the server where the items ended up. Also a few server side behaviours found by the 1.21.1 -> 1.21.11
  * drift audit (_notes/reviews/drift-audit-20261118.md): comparators next to a removed mailbox, dispensers and pigeons.
  */
@@ -104,8 +103,8 @@ final class ContainerClicks {
                 inventory.setItem(1, new ItemStack(Items.STONE, 4));
             });
             open(context, PackingScreen.class);
-            click(context, inventorySlot(context, 1), 0, ClickType.PICKUP);
-            click(context, containerSlot(context, 0), 0, ClickType.PICKUP);
+            click(context, inventorySlot(context, 1), 0, ContainerInput.PICKUP);
+            click(context, containerSlot(context, 0), 0, ContainerInput.PICKUP);
             String inBox = onServer(singleplayer, player -> describe(menuContainerItem(player, 0)));
             if (!inBox.equals("4 minecraft:stone")) {
                 return "after the clicks the box slot holds " + inBox;
@@ -126,8 +125,8 @@ final class ContainerClicks {
         try {
             setUp(singleplayer, GameType.CREATIVE, inventory -> inventory.setItem(0, new ItemStack(Envelope.Items.PAPER_BOX.get())));
             open(context, PackingScreen.class);
-            click(context, inventorySlot(context, 0), 2, ClickType.CLONE);
-            click(context, inventorySlot(context, 9), 0, ClickType.PICKUP);
+            click(context, inventorySlot(context, 0), 2, ContainerInput.CLONE);
+            click(context, inventorySlot(context, 9), 0, ContainerInput.PICKUP);
             String copy = onServer(singleplayer, player -> describe(player.getInventory().getItem(9)));
             // creative clone gives a full stack
             if (!copy.endsWith(" envelope:paper_box")) {
@@ -148,8 +147,8 @@ final class ContainerClicks {
                 inventory.setItem(0, pack);
             });
             open(context, PackageScreen.class);
-            click(context, containerSlot(context, 0), 0, ClickType.PICKUP);
-            click(context, inventorySlot(context, 9), 0, ClickType.PICKUP);
+            click(context, containerSlot(context, 0), 0, ContainerInput.PICKUP);
+            click(context, inventorySlot(context, 9), 0, ContainerInput.PICKUP);
             String taken = onServer(singleplayer, player -> describe(player.getInventory().getItem(9)));
             if (!taken.equals("3 minecraft:stone")) {
                 return "inventory slot 9 holds " + taken;
@@ -177,8 +176,8 @@ final class ContainerClicks {
             context.getInput().pressKey(options -> options.keyUse);
             context.waitForScreen(MailboxScreen.class);
             context.waitTicks(5);
-            click(context, inventorySlot(context, 1), 0, ClickType.PICKUP);
-            click(context, containerSlot(context, MailboxBlockEntity.SLOT_PIGEON_FOOD), 0, ClickType.PICKUP);
+            click(context, inventorySlot(context, 1), 0, ContainerInput.PICKUP);
+            click(context, containerSlot(context, MailboxBlockEntity.SLOT_PIGEON_FOOD), 0, ContainerInput.PICKUP);
             String food = onServer(singleplayer, player -> describe(
                   ((MailboxBlockEntity) player.level().getBlockEntity(pos)).getItem(MailboxBlockEntity.SLOT_PIGEON_FOOD)));
             if (!food.equals("5 minecraft:wheat_seeds")) {
@@ -262,7 +261,7 @@ final class ContainerClicks {
         context.waitTicks(5);
         context.runOnClient(client -> client.player.respawn());
         context.waitFor(client -> client.player != null && client.player.isAlive()
-              && !(client.screen instanceof net.minecraft.client.gui.screens.DeathScreen), 20 * 20);
+              && !(client.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen), 20 * 20);
         context.setScreen(() -> null);
         context.waitTicks(10);
         return singleplayer.getServer().computeOnServer(server -> {
@@ -295,7 +294,7 @@ final class ContainerClicks {
     private static String clientState() {
         try {
             current.takeScreenshot("container_clicks_failure_" + (failureShots++));
-            return current.computeOnClient(client -> " [client: screen " + (client.screen == null ? "none" : client.screen.getClass().getSimpleName())
+            return current.computeOnClient(client -> " [client: screen " + (client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName())
                   + ", menu " + client.player.containerMenu.getClass().getSimpleName()
                   + ", carried " + describe(client.player.containerMenu.getCarried())
                   + ", hit " + client.hitResult.getType() + "]");
@@ -329,8 +328,8 @@ final class ContainerClicks {
         context.waitTicks(5);
     }
 
-    private static void click(ClientGameTestContext context, int slot, int button, ClickType type) {
-        context.runOnClient(client -> client.gameMode.handleInventoryMouseClick(
+    private static void click(ClientGameTestContext context, int slot, int button, ContainerInput type) {
+        context.runOnClient(client -> client.gameMode.handleContainerInput(
               client.player.containerMenu.containerId, slot, button, type, client.player));
         context.waitTicks(4);
     }
@@ -387,7 +386,7 @@ final class ContainerClicks {
 
     private static void close(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
         context.runOnClient(client -> {
-            if (client.screen != null) client.screen.onClose();
+            if (client.gui.screen() != null) client.gui.screen().onClose();
         });
         context.waitTicks(3);
         context.setScreen(() -> null);

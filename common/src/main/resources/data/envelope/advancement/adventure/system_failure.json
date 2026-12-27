@@ -3,17 +3,15 @@
   "criteria": {
     "discover_collapsed_mail_hub": {
       "conditions": {
-        "player": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-              "location": {
-                "structures": "envelope:collapsed_mail_hub"
-              }
+        "player": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:location": {
+              "structures": "envelope:collapsed_mail_hub"
             }
           }
-        ]
+        }
       },
       "trigger": "minecraft:location"
     }

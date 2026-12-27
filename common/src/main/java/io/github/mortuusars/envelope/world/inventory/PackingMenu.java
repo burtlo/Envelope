@@ -1,10 +1,11 @@
 package io.github.mortuusars.envelope.world.inventory;
 
+import net.minecraft.util.Prediction;
+import net.minecraft.world.item.component.SwingAnimation;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.AddressTagItem;
 import io.github.mortuusars.envelope.world.item.component.PackageContents;
 import io.github.mortuusars.envelope.world.mail.address.Address;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -32,8 +33,8 @@ public class PackingMenu extends AbstractInHandContainerMenu {
         this(Envelope.MenuTypes.PACKING.get(), containerId, playerInventory, hand);
     }
 
-    public static PackingMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        return new PackingMenu(id, inventory, buffer.readEnum(InteractionHand.class));
+    public static PackingMenu fromNetwork(int id, Inventory inventory, HandMenuData data) {
+        return new PackingMenu(id, inventory, data.hand());
     }
 
     @Override
@@ -58,7 +59,7 @@ public class PackingMenu extends AbstractInHandContainerMenu {
     }
 
     protected Slot createContainerSlot(int index, int x, int y) {
-        return new Slot(getContainer(), index, x, y) {
+        return new Slot(getContainer(), index, x, y, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return PackageContents.canHold(stack);
@@ -108,12 +109,12 @@ public class PackingMenu extends AbstractInHandContainerMenu {
         getItemInHand().shrink(1);
 
         if (!player.addItem(result)) {
-            player.drop(result, false);
+            player.drop(result, false, Prediction.SERVER_ONLY);
         }
 
         player.level().playSound(null, player, Envelope.SoundEvents.PACKAGE_PACK.get(), SoundSource.PLAYERS,
               1f, player.level().getRandom().nextFloat() * 0.3f + 0.85f);
-        player.swing(getHand());
+        player.swing(getHand(), SwingAnimation.DEFAULT, false);
         player.awardStat(Envelope.Stats.PACKAGES_CREATED.get());
         packed = true;
     }

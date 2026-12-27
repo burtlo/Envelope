@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.RegistryFileCodec;
+import net.minecraft.core.registries.codec.RegistryFileCodec;
 
 public record ServiceAddressDefinition(Component name, String icon, AddressLocation location) {
     public static final Codec<ServiceAddressDefinition> DIRECT_CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -20,7 +20,7 @@ public record ServiceAddressDefinition(Component name, String icon, AddressLocat
     ).apply(i, ServiceAddressDefinition::new));
 
     public static final Codec<Holder<ServiceAddressDefinition>> CODEC =
-          RegistryFileCodec.create(Envelope.Registries.SERVICE_ADDRESS_DEFINITION, DIRECT_CODEC);
+          RegistryFileCodec.create(Envelope.Registries.SERVICE_ADDRESS_DEFINITION, DIRECT_CODEC, true);
 
     // --
 

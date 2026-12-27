@@ -4,7 +4,7 @@ import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.component.seal.Seal;
 import io.github.mortuusars.envelope.world.item.component.seal.SealMaterial;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
 import net.minecraft.core.component.DataComponents;
@@ -18,7 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.EitherHolder;
+import io.github.mortuusars.envelope.util.EitherHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -64,8 +64,8 @@ public class SoulboundSealStampItem extends SealStampItem {
     @Override
     public Seal createSeal(ItemStack stack, Player player) {
         if (player.isCreative()) {
-            player.displayClientMessage(Component.translatable("item.envelope.soulbound_seal_stamp.error.in_creative_mode")
-                  .withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable("item.envelope.soulbound_seal_stamp.error.in_creative_mode")
+                  .withStyle(ChatFormatting.RED));
             return super.createSeal(stack, player);
         }
 

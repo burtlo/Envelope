@@ -115,11 +115,11 @@ public class Position {
     }
 
     public static boolean isInSimulationDistance(ServerLevel level, ChunkPos chunkPos) {
-        return level.getChunkSource().chunkMap.getDistanceManager().inEntityTickingRange(chunkPos.toLong());
+        return level.getChunkSource().chunkMap.getDistanceManager().inEntityTickingRange(chunkPos.pack());
     }
 
     public static boolean isInSimulationDistance(ServerLevel level, BlockPos pos) {
-        return isInSimulationDistance(level, new ChunkPos(pos));
+        return isInSimulationDistance(level, ChunkPos.containing(pos));
     }
 
     public static boolean isInSimulationDistance(ServerLevel level, Entity entity) {

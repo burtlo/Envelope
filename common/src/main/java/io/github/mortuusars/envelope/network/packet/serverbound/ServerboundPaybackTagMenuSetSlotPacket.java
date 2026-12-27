@@ -1,7 +1,7 @@
 package io.github.mortuusars.envelope.network.packet.serverbound;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.network.packet.Packet;
+import io.github.mortuusars.mortaar.network.packet.Packet;
 import io.github.mortuusars.envelope.world.inventory.PaybackTagMenu;
 import io.github.mortuusars.envelope.world.item.component.PaybackRequest;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -39,9 +39,9 @@ public record ServerboundPaybackTagMenuSetSlotPacket(int slotIndex, ItemStack it
             return false;
         }
 
-        if (slotIndex < 0 || slotIndex > PaybackRequest.SLOTS) {
+        if (slotIndex < 0 || slotIndex >= PaybackRequest.SLOTS) {
             Envelope.LOGGER.error("Cannot handle {} packet from {}: slot {} is not in valid range (0 - {}).",
-                    ID, player.getScoreboardName(), slotIndex, PaybackRequest.SLOTS);
+                    ID, player.getScoreboardName(), slotIndex, PaybackRequest.SLOTS - 1);
             return false;
         }
 

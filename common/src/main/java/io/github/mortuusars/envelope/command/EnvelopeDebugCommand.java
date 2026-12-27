@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.command;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.google.common.base.Stopwatch;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;

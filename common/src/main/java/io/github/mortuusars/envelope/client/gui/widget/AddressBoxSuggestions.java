@@ -3,17 +3,17 @@ package io.github.mortuusars.envelope.client.gui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.world.mail.address.Address;
 import io.github.mortuusars.envelope.world.mail.address.AddressFormatter;
 import io.github.mortuusars.envelope.world.mail.address.AllAddresses;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -53,7 +53,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
         String text = editBox.getValue();
 
         if (!addresses.isKnown(text)) {
-            suggestions.addAll(SharedSuggestionProvider.suggest(
+            suggestions.addAll(SuggestionContext.suggest(
                         addresses.stream().map(Address::getString),
                         new SuggestionsBuilder(text, 0)
                   )
@@ -64,7 +64,10 @@ public class AddressBoxSuggestions extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         if (!show) {
             return;
         }
@@ -89,7 +92,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
             String icon = addresses.byName(suggestion.getText()).map(AddressFormatter::getIcon).orElse("");
             if (!icon.isBlank()) {
                 int iconColor = selected ? textColor : 0xFFAAAAAA;
-                guiGraphics.drawString(font, icon, getX() - 9, y + 1, iconColor, true);
+                guiGraphics.text(font, icon, getX() - 9, y + 1, iconColor, true);
             }
 
             String text = suggestion.getText();
@@ -101,7 +104,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
                     guiGraphics.setTooltipForNextFrame(font, Component.literal(suggestion.getText()), mouseX, mouseY);
                 }
             }
-            guiGraphics.drawString(font, text, getX(), y + 1, textColor, true);
+            guiGraphics.text(font, text, getX(), y + 1, textColor, true);
 
             y += lineHeight;
         }
@@ -109,7 +112,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
         renderScrollBar(guiGraphics, mouseX, mouseY, partialTick);
     }
 
-    protected void renderScrollBar(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderScrollBar(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (!suggestions.isEmpty() && suggestions.size() > maxDisplayedLines) {
             int trackHeight = getHeight() - 2;
 
@@ -148,7 +151,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
         }
         if (keyCode == InputConstants.KEY_TAB) {
             getSelected().ifPresent(suggestion -> editBox.setValue(suggestion.getText()));
-            Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+            Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             return true;
         }
 
@@ -173,7 +176,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
             return false;
         }
 
-        if (isActive() && isHoveredOrFocused()) {
+        if (isActive() && isHovered()) {
             //noinspection SuspiciousNameCombination
             setScroll(scroll - Mth.sign(scrollY));
             return true;
@@ -196,7 +199,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
     }
 
     public void setScroll(int value) {
-        scroll = Mth.clamp(value, 0, Math.max(0, suggestions.size() - maxDisplayedLines));
+        scroll = Math.clamp(value, 0, Math.max(0, suggestions.size() - maxDisplayedLines));
     }
 
     public void select(int index) {
@@ -206,7 +209,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
             index = 0;
         }
 
-        selectedIndex = Mth.clamp(index, 0, suggestions.size() - 1);
+        selectedIndex = Math.clamp(index, 0, suggestions.size() - 1);
         scrollTo(selectedIndex);
         getSelected().ifPresent(suggestion -> {
             String suffix = calculateSuggestionSuffix(editBox.getValue(), suggestion.getText());
@@ -246,7 +249,7 @@ public class AddressBoxSuggestions extends AbstractWidget {
 
         int y = (int) (mouseY - getY());
 
-        return Mth.clamp(y / 11 + scroll, scroll, suggestions.size() - 1);
+        return Math.clamp(y / 11 + scroll, scroll, suggestions.size() - 1);
     }
 
     @Override

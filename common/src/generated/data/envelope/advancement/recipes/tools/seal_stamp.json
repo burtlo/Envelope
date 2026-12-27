@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:seal_stamp"
+        "recipes": "envelope:seal_stamp"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

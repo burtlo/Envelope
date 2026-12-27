@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.mail.payback;
 
+import net.minecraft.resources.Identifier;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.world.item.component.Id;
@@ -35,13 +36,13 @@ public class PaybackDepartmentData extends SavedData {
 
     // -- Save / Load
 
-    public static PaybackDepartmentData get(ServerLevel level, String name) {
+    public static PaybackDepartmentData get(ServerLevel level, Identifier name) {
         return level.getDataStorage().computeIfAbsent(type(name));
     }
 
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
-    private static SavedDataType<PaybackDepartmentData> type(String name) {
+    private static SavedDataType<PaybackDepartmentData> type(Identifier name) {
         return new SavedDataType<>(name, PaybackDepartmentData::new, CODEC, null);
     }
 }

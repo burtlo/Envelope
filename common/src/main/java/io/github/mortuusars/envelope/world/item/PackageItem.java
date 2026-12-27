@@ -1,13 +1,14 @@
 package io.github.mortuusars.envelope.world.item;
 
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.inventory.PackageMenu;
 import io.github.mortuusars.envelope.world.item.component.PackageContents;
 import io.github.mortuusars.envelope.world.item.component.seal.Seal;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -113,7 +114,7 @@ public class PackageItem extends BlockItem implements SealableItem {
 
                 SimpleMenuProvider menuProvider = new SimpleMenuProvider(
                       (id, inventory, pl) -> new PackageMenu(id, inventory, hand), stack.getHoverName());
-                Platform.openMenu(serverPlayer, menuProvider, buffer -> buffer.writeEnum(hand));
+                Platform.openMenu(serverPlayer, menuProvider, new HandMenuData(hand));
             }
         }
 

@@ -42,7 +42,7 @@ public class DeliveryProgress {
     // --
 
     public double getCompleteness() {
-        return Mth.clamp((double) ticks / duration, 0.0, 1.0);
+        return Math.clamp((double) ticks / duration, 0.0, 1.0);
     }
 
     public boolean isDone() {
@@ -71,7 +71,7 @@ public class DeliveryProgress {
             this.duration = duration;
             if (this.ticks > 0) {
                 double completeness = getCompleteness();
-                this.ticks = Mth.clamp((int)(duration * completeness), 0, duration);
+                this.ticks = Math.clamp((int)(duration * completeness), 0, duration);
             }
         }
     }

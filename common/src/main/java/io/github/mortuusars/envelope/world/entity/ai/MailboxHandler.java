@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.entity.ai;
 
+import net.minecraft.world.phys.Vec3;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.Envelope;
@@ -86,7 +87,7 @@ public class MailboxHandler {
     public boolean isMailboxValid(Level level, PhysicalCourier courier) {
         @Nullable BlockPos currentPos = getTargetPos();
         if (currentPos == null) return false;
-        if (Position.distanceToSqr(level, currentPos, courier.asEntity().blockPosition().getCenter()) > 48 * 48) return false;
+        if (Position.distanceToSqr(level, currentPos, Vec3.atCenterOf(courier.asEntity().blockPosition())) > 48 * 48) return false;
         return level.getBlockEntity(currentPos) instanceof MailboxBlockEntity blockEntity
               && blockEntity.isAvailableForPickup();
     }

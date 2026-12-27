@@ -6,7 +6,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -77,8 +77,8 @@ public abstract class AbstractInHandContainerMenu extends AbstractContainerMenu 
             int slotX = x + index * 18;
             int slotY = y + 58;
             addSlot(index == getUsedSlot()
-                  ? new DisabledSlot(inventory, index, slotX, slotY)
-                  : new Slot(inventory, index, slotX, slotY));
+                  ? new DisabledSlot(inventory, index, slotX, slotY, Slot.Section.HOTBAR)
+                  : new Slot(inventory, index, slotX, slotY, Slot.Section.HOTBAR));
         }
 
         // Inventory
@@ -88,8 +88,8 @@ public abstract class AbstractInHandContainerMenu extends AbstractContainerMenu 
                 int slotX = x + column * 18;
                 int slotY = y + row * 18;
                 addSlot(index == getUsedSlot()
-                      ? new DisabledSlot(inventory, index, slotX, slotY)
-                      : new Slot(inventory, index, slotX, slotY));
+                      ? new DisabledSlot(inventory, index, slotX, slotY, Slot.Section.INVENTORY)
+                      : new Slot(inventory, index, slotX, slotY, Slot.Section.INVENTORY));
             }
         }
     }
@@ -115,8 +115,8 @@ public abstract class AbstractInHandContainerMenu extends AbstractContainerMenu 
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (clickType == ClickType.SWAP && usedSlot == button) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        if (clickType == ContainerInput.SWAP && usedSlot == button) {
             // Fixes item dupe by moving the used item to another slot with 1-9 keys.
             // It would be nice of mojang to at least check mayPickup on the source slot, but yeah...
             return;

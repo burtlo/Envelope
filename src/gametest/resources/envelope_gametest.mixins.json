@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.mortuusars.envelope.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ConfigTrackerMixin",
+    "InputConstantsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

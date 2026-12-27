@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.mail.service;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.component.PackageContents;
@@ -188,6 +189,6 @@ public class EquineAssuranceBureau {
         return Style.EMPTY
               .withColor(ChatFormatting.DARK_RED)
               .withUnderlined(true)
-              .withHoverEvent(new HoverEvent.ShowItem(stack));
+              .withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(stack)));
     }
 }

@@ -42,7 +42,7 @@ public abstract class InventoryMixin {
     // 1.21.11: Inventory#dropAll now drops the 36 main slots itself and hands armor/offhand to
     // EntityEquipment#dropAll (1.21.1 looped over main + armor + offhand). Both paths keep soulbound-locked items.
     @WrapOperation(method = "dropAll", at = @At(value = "INVOKE",
-          target = "Lnet/minecraft/world/entity/player/Player;drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;"))
+          target = "Lnet/minecraft/world/entity/player/Player;createItemStackToDrop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;"))
     public @Nullable ItemEntity onDropAllDrop(Player instance, ItemStack droppedItem, boolean dropAround, boolean includeThrowerName, Operation<ItemEntity> original) {
         if (envelope$keepOnDeath(instance, droppedItem)) {
             envelope$keptItem = droppedItem;

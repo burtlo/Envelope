@@ -1,5 +1,9 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import java.util.List;
+import java.util.ArrayList;
+import io.github.mortuusars.envelope.client.gui.widget.ScreenSlotWidget;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.util.Colors;
@@ -9,13 +13,13 @@ import io.github.mortuusars.envelope.world.item.component.mail.log.DeliveryLog;
 import io.github.mortuusars.envelope.world.item.component.mail.log.DeliveryRecord;
 import io.github.mortuusars.envelope.world.mail.address.Address;
 import io.github.mortuusars.envelope.world.mail.address.AddressFormatter;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundMailboxMenuInboxActionPacket;
 import io.github.mortuusars.envelope.world.inventory.MailboxMenu;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
-import io.github.mortuusars.envelope.lib.mortaar.util.Time;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
+import io.github.mortuusars.mortaar.util.Time;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -32,11 +36,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
-public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
+public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> implements ScreenSlotWidget.Hooks {
     public static final Identifier TEXTURE = Envelope.resource("textures/gui/mailbox.png");
 
     public static final WidgetSprites ADDRESS_BUTTON_SPRITES = Sprites.normalAndHighlighted(Envelope.resource("mailbox/address_button"));
@@ -81,15 +85,13 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
     protected boolean hadMail;
 
     public MailboxScreen(MailboxMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
+        super(menu, playerInventory, title, 308, 170);
     }
 
     // --
 
     @Override
     protected void init() {
-        imageWidth = 308;
-        imageHeight = 170;
         titleLabelX = Math.max(17, (imageWidth / 2) - (font.width(title) / 2) + 5);
         titleLabelY = -10;
         inventoryLabelX = 140;
@@ -151,7 +153,7 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 
         int totalButtons = getMenu().getMail().size();
         float ratio = MAX_INBOX_MAIL_BUTTONS / (float) Math.max(totalButtons, 1);
-        int size = Mth.clamp(Mth.ceil(scrollBarArea.getHeight() * ratio), minSize, scrollBarArea.getHeight());
+        int size = Math.clamp(Mth.ceil(scrollBarArea.getHeight() * ratio), minSize, scrollBarArea.getHeight());
         int midSize = size - SCROLL_THUMB_TOP_HEIGHT - SCROLL_THUMB_BOT_HEIGHT;
         int correctedMidSize = Math.max(midSize - (midSize % SCROLL_THUMB_MID_HEIGHT), SCROLL_THUMB_MID_HEIGHT);
         size = SCROLL_THUMB_TOP_HEIGHT + correctedMidSize + SCROLL_THUMB_BOT_HEIGHT;
@@ -163,32 +165,36 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
     }
 
     protected void updateButtons() {
-        addressButton.visible = !getMenu().isDefaultAddress() && getMenu().hasDefaultAddress();
-        addressAttentionButton.visible = !getMenu().hasDefaultAddress();
-        addressDefaultButton.visible = getMenu().isDefaultAddress();
-        newMailButton.visible = getMenu().hasNewMail();
+        addressButton.setVisible(!getMenu().isDefaultAddress() && getMenu().hasDefaultAddress());
+        addressAttentionButton.setVisible(!getMenu().hasDefaultAddress());
+        addressDefaultButton.setVisible(getMenu().isDefaultAddress());
+        newMailButton.setVisible(getMenu().hasNewMail());
     }
 
     // --
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        updateButtons();
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        renderTooltip(guiGraphics, mouseX, mouseY);
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : getMenu().slots) {
+            widgets.add(new ScreenSlotWidget(slot, minecraft, imageWidth, leftPos, topPos, this));
+        }
+        setSlotWidgets(widgets);
     }
 
     @Override
-    protected void renderSlot(GuiGraphics guiGraphics, Slot slot, int mouseX, int mouseY) {
-        super.renderSlot(guiGraphics, slot, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        updateButtons();
+        super.extractRenderState(guiGraphics);
+        if (hoveredMail != null) {
+            renderMailTooltip(guiGraphics, guiGraphics.mouseX(), guiGraphics.mouseY(), hoveredMail);
+        }
+    }
 
+    @Override
+    public void renderOverSlot(GuiGraphicsExtractor guiGraphics, Slot slot, boolean isHovered) {
         // Extend slot highlight for mail slot to cover whole rectangle (mail slot is slightly bigger):
-
-        // 1.21.11: renderSlot is given the mouse position, upstream had to work it out from the mouse handler
-
-        if (slot.isActive() && slot.index == MailboxBlockEntity.SLOT_MAIL
-              && isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
-            // 1.21.11: RenderType.guiOverlay() is gone; a plain fill drawn after the slot ends up on top of it
+        if (isHovered && slot.index == MailboxBlockEntity.SLOT_MAIL) {
             guiGraphics.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y, 0x80FFFFFF);
             guiGraphics.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, 0x80FFFFFF);
             guiGraphics.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, 0x80FFFFFF);
@@ -197,19 +203,24 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        renderBg(guiGraphics, guiGraphics.partialTicks(), guiGraphics.mouseX(), guiGraphics.mouseY());
+    }
+
+    protected void renderBg(GuiGraphicsExtractor guiGraphics, float partialTick, int mouseX, int mouseY) {
         hoveredMail = null;
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 256);
 
         int addressBarX = titleLabelX - 18;
         int addressBarWidth = imageWidth - (addressBarX * 2);
         // Left
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + addressBarX, topPos - 15, 0, imageHeight, 5, 15, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + addressBarX, topPos - 15, 0, imageHeight, 5, 15, 512, 256);
         // Middle
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + addressBarX + 5, topPos - 15, 5, imageHeight, addressBarWidth - 10, 15, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + addressBarX + 5, topPos - 15, 5, imageHeight, addressBarWidth - 10, 15, 512, 256);
         // Right
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + addressBarX + addressBarWidth - 5, topPos - 15, 303, imageHeight, 5, 15, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + addressBarX + addressBarWidth - 5, topPos - 15, 303, imageHeight, 5, 15, 512, 256);
 
         List<MailboxMenu.MailInSlot> mail = getMenu().getMail();
 
@@ -231,13 +242,13 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
             }
         } else {
             if (!hadMail && Time.isHalloween()) {
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPIDER_WEB_SPRITE, leftPos + 8, topPos + 18, 117, 144);
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPIDER_SPRITE, leftPos + 22, topPos + 38, 11, 11);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, SPIDER_WEB_SPRITE, leftPos + 8, topPos + 18, 117, 144);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, SPIDER_SPRITE, leftPos + 22, topPos + 38, 11, 11);
             }
 
             if (this.hashCode() % 20 == 0) {
                 // Sad face
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + 59, topPos + 92, 348, 0, 17, 9, 512, 256);
+                guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + 59, topPos + 92, 348, 0, 17, 9, 512, 256);
             }
         }
 
@@ -246,71 +257,71 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
         Slot pigeonFoodSlot = getMenu().getSlot(MailboxBlockEntity.SLOT_PIGEON_FOOD);
         if (!pigeonFoodSlot.hasItem()) {
             // Seeds slot placeholder
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + pigeonFoodSlot.x, topPos + pigeonFoodSlot.y, 314, 0, 16, 16, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + pigeonFoodSlot.x, topPos + pigeonFoodSlot.y, 314, 0, 16, 16, 512, 256);
         } else if (Minecrft.level().isBrightOutside() && getMenu().getBlockEntity().isAvailableForPickup()) {
             // Sun
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + pigeonFoodSlot.x - 22, topPos + pigeonFoodSlot.y - 1, 365, 0, 18, 18, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + pigeonFoodSlot.x - 22, topPos + pigeonFoodSlot.y - 1, 365, 0, 18, 18, 512, 256);
         }
         Slot batFoodSlot = getMenu().getSlot(MailboxBlockEntity.SLOT_BAT_FOOD);
         if (!batFoodSlot.hasItem()) {
             // Spider eye slot placeholder
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + batFoodSlot.x, topPos + batFoodSlot.y, 314, 16, 16, 16, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + batFoodSlot.x, topPos + batFoodSlot.y, 314, 16, 16, 16, 512, 256);
         }
         else if (Minecrft.level().isDarkOutside() && getMenu().getBlockEntity().isAvailableForPickup()) {
             // Moon
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + batFoodSlot.x - 22, topPos + batFoodSlot.y - 1, 365, 18, 18, 18, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + batFoodSlot.x - 22, topPos + batFoodSlot.y - 1, 365, 18, 18, 18, 512, 256);
         }
         Slot mailSlot = getMenu().getSlot(MailboxBlockEntity.SLOT_MAIL);
         if (!mailSlot.hasItem()) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + mailSlot.x - 1, topPos + mailSlot.y - 1, 330, 0, 18, 18, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos + mailSlot.x - 1, topPos + mailSlot.y - 1, 330, 0, 18, 18, 512, 256);
         }
 
         renderScrollBar(guiGraphics, partialTick, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(font, title, titleLabelX, titleLabelY, 0xFF404040, false);
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.text(font, title, titleLabelX, titleLabelY, 0xFF404040, false);
 
         int inboxLabelX = 68 - font.width(inboxLabel) / 2;
-        guiGraphics.drawString(font, inboxLabel, inboxLabelX, 6, 0xFF404040, false);
+        guiGraphics.text(font, inboxLabel, inboxLabelX, 6, 0xFF404040, false);
 
         if (getMenu().getMail().isEmpty()) {
             Component empty = Component.translatable("gui.envelope.mailbox.empty");
             int emptyLabelX = 68 - font.width(empty) / 2;
-            guiGraphics.drawString(font, empty, emptyLabelX, 80, 0xFF606060, false);
+            guiGraphics.text(font, empty, emptyLabelX, 80, 0xFF606060, false);
         }
 
         int sendLabelX = 220 - font.width(sendLabel) / 2;
-        guiGraphics.drawString(font, sendLabel, sendLabelX, 6, 0xFF404040, false);
+        guiGraphics.text(font, sendLabel, sendLabelX, 6, 0xFF404040, false);
 
-        guiGraphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
+        guiGraphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
     }
 
-    protected void renderMailButton(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY, MailboxMenu.MailInSlot mailInSlot, int x, int y) {
+    protected void renderMailButton(GuiGraphicsExtractor guiGraphics, float partialTick, int mouseX, int mouseY, MailboxMenu.MailInSlot mailInSlot, int x, int y) {
         boolean isHovered = hoveredMail == mailInSlot;
         ItemStack mail = mailInSlot.mail();
         MailIcon icon = MailIcon.create(mail);
 
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, REGULAR_MAIL_BUTTON_SPRITES.get(true, isHovered), x, y, 0, 117, 18);
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, REGULAR_MAIL_BUTTON_SPRITES.get(true, isHovered), x, y, 0, 117, 18);
 
-        guiGraphics.renderItem(mail, x + 2, y + 1);
+        guiGraphics.item(mail, x + 2, y + 1);
 
         Identifier iconSprite = isHovered ? icon.sprites().enabledFocused() : icon.sprites().enabled();
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, iconSprite, x + 23, y + 4, 0, 10, 10);
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, iconSprite, x + 23, y + 4, 0, 10, 10);
 
         if (!icon.icon().isEmpty()) {
-            guiGraphics.drawString(font, icon.icon(), x + 26, y + 5, 0xFFC6B38F, false);
+            guiGraphics.text(font, icon.icon(), x + 26, y + 5, 0xFFC6B38F, false);
         }
 
         String sender = getDisplayedSender(mail).getString();
         if (font.width(sender) > 76) {
             sender = font.plainSubstrByWidth(sender, 72) + "...";
         }
-        guiGraphics.drawString(font, sender, x + 36, y + 5, 0xFF886447, false);
+        guiGraphics.text(font, sender, x + 36, y + 5, 0xFF886447, false);
     }
 
-    protected void renderScrollBar(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    protected void renderScrollBar(GuiGraphicsExtractor guiGraphics, float partialTick, int mouseX, int mouseY) {
         updateScrollThumb();
 
         int state = 0;
@@ -321,38 +332,29 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
         }
 
         // Top
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY(), 308, state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_TOP_HEIGHT, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY(), 308, state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_TOP_HEIGHT, 512, 256);
 
         // Middle
         int middlePartsCount = (scrollThumb.getHeight() - SCROLL_THUMB_TOP_HEIGHT - SCROLL_THUMB_BOT_HEIGHT) / SCROLL_THUMB_MID_HEIGHT;
 
         for (int i = 0; i < middlePartsCount; i++) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + i * SCROLL_THUMB_MID_HEIGHT, 308, state * SCROLL_THUMB_Y_OFFSET + SCROLL_THUMB_TOP_HEIGHT, scrollThumb.getWidth(), SCROLL_THUMB_MID_HEIGHT, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + i * SCROLL_THUMB_MID_HEIGHT, 308, state * SCROLL_THUMB_Y_OFFSET + SCROLL_THUMB_TOP_HEIGHT, scrollThumb.getWidth(), SCROLL_THUMB_MID_HEIGHT, 512, 256);
         }
 
         // Bottom
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + (middlePartsCount * SCROLL_THUMB_MID_HEIGHT), 308, SCROLL_THUMB_TOP_HEIGHT + SCROLL_THUMB_MID_HEIGHT + state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_BOT_HEIGHT, 512, 256);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + (middlePartsCount * SCROLL_THUMB_MID_HEIGHT), 308, SCROLL_THUMB_TOP_HEIGHT + SCROLL_THUMB_MID_HEIGHT + state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_BOT_HEIGHT, 512, 256);
 
         if (!canScroll()) {
             // Special case to make scroll thumb fill remaining gap in the bottom
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + (middlePartsCount * SCROLL_THUMB_MID_HEIGHT) + 1, 308, SCROLL_THUMB_TOP_HEIGHT + SCROLL_THUMB_MID_HEIGHT + state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_BOT_HEIGHT, 512, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, scrollThumb.getX(), scrollThumb.getY() + SCROLL_THUMB_TOP_HEIGHT + (middlePartsCount * SCROLL_THUMB_MID_HEIGHT) + 1, 308, SCROLL_THUMB_TOP_HEIGHT + SCROLL_THUMB_MID_HEIGHT + state * SCROLL_THUMB_Y_OFFSET, scrollThumb.getWidth(), SCROLL_THUMB_BOT_HEIGHT, 512, 256);
         }
     }
 
-    @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int x, int y) {
-        super.renderTooltip(guiGraphics, x, y);
-
-        if (hoveredMail != null) {
-            renderMailTooltip(guiGraphics, x, y, hoveredMail);
-        }
-    }
-
-    protected void renderMailTooltip(GuiGraphics guiGraphics, int x, int y, MailboxMenu.MailInSlot hoveredMail) {
+    protected void renderMailTooltip(GuiGraphicsExtractor guiGraphics, int x, int y, MailboxMenu.MailInSlot hoveredMail) {
         ItemStack mail = hoveredMail.mail();
 
         if (x >= leftPos + 8 && x < leftPos + 28) {
-            guiGraphics.setTooltipForNextFrame(font, getTooltipFromContainerItem(mail), mail.getTooltipImage(), x, y);
+            guiGraphics.setTooltipForNextFrame(font, getTooltipFromItem(minecraft, mail), mail.getTooltipImage(), x, y);
             return;
         }
 
@@ -398,7 +400,7 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 
     public void scrollTo(int buttonIndex) {
         int maxScrollWhenAtEnd = Math.max(0, getMenu().getMail().size() - MAX_INBOX_MAIL_BUTTONS);
-        scroll = Mth.clamp(buttonIndex, 0, maxScrollWhenAtEnd);
+        scroll = Math.clamp(buttonIndex, 0, maxScrollWhenAtEnd);
     }
 
     // -- Input

@@ -4,7 +4,7 @@ import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.world.mail.address.Address;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -40,12 +40,12 @@ public class MailAddressTagTooltipComponent implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics guiGraphics) { // 1.21.11: also gets the tooltip size
-        guiGraphics.renderFakeItem(ADDRESS_TAG, x - 1, y - 1, 0);
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.fakeItem(ADDRESS_TAG, x - 1, y - 1, 0);
     }
 
     @Override
-    public void renderText(GuiGraphics guiGraphics, Font font, int x, int y) { // 1.21.11: drawn through GuiGraphics
+    public void extractText(GuiGraphicsExtractor guiGraphics, Font font, int x, int y) {
 //        if (Minecraft.getInstance().hasShiftDown()) {
 //            y += 16;
 //
@@ -62,9 +62,9 @@ public class MailAddressTagTooltipComponent implements ClientTooltipComponent {
             drawText(font, component, x + 18, y + 3, guiGraphics);
     }
 
-    private void drawText(Font font, Component component, int x, int y, GuiGraphics guiGraphics) {
+    private void drawText(Font font, Component component, int x, int y, GuiGraphicsExtractor guiGraphics) {
         // 1.21.11: upstream passed color 0, which Font used to treat as opaque black; alpha 0 is now skipped entirely
-        guiGraphics.drawString(font, component, x, y, 0xFF000000, true);
+        guiGraphics.text(font, component, x, y, 0xFF000000, true);
     }
 
     private boolean isEmpty(Component component) {

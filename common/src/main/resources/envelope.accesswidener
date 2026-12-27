@@ -1,4 +1,4 @@
-accessWidener   v2  named
+accessWidener   v2  official
 
 
 accessible field net/minecraft/world/inventory/AbstractContainerMenu quickcraftType I
@@ -10,3 +10,5 @@ accessible field net/minecraft/world/entity/ai/goal/FollowMobGoal followingMob L
 
 # 1.21.11: mixin/death/InventoryMixin reads LivingEntity#dead (protected)
 accessible field net/minecraft/world/entity/LivingEntity dead Z
+accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/world/item/Item;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor componentHoverEffect (Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Style;II)V

@@ -1,7 +1,7 @@
 package io.github.mortuusars.envelope.network.packet.serverbound;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.network.packet.Packet;
+import io.github.mortuusars.mortaar.network.packet.Packet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,8 @@ public record ServerboundItemClosedPacket(int slot) implements Packet {
 
     @Override
     public boolean handle(PacketFlow direction, Player player) {
-        if (slot != -1 && player.getInventory().getItem(slot).remove(Envelope.DataComponents.OPEN) != null) {
+        if (slot >= 0 && slot < player.getInventory().getContainerSize()
+              && player.getInventory().getItem(slot).remove(Envelope.DataComponents.OPEN) != null) {
             player.resetAttackStrengthTicker();
         }
         return true;

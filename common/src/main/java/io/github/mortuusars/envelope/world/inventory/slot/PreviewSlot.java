@@ -11,7 +11,7 @@ public class PreviewSlot extends Slot {
     public static final Identifier OVERLAY_SPRITE = Envelope.resource("preview_slot_overlay");
 
     public PreviewSlot(ItemStack stack, int slot, int x, int y) {
-        super(new SimpleContainer(stack), slot, x, y);
+        super(new SimpleContainer(stack), slot, x, y, Section.CONTAINER);
     }
 
     @Override

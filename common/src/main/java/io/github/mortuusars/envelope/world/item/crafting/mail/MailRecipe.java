@@ -1,5 +1,13 @@
 package io.github.mortuusars.envelope.world.item.crafting.mail;
 
+import io.github.mortuusars.envelope.world.item.component.PackageContents;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import com.mojang.serialization.MapCodec;
+import java.util.List;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
 import net.minecraft.core.HolderLookup;
@@ -23,9 +31,16 @@ import java.util.Optional;
 // getToastSymbol, getRemainingItems were removed in 1.21.2). Mail recipes keep ingredients and result as their own API,
 // because mail crafting, the Equine Assurance Bureau and JEI read them.
 public interface MailRecipe extends Recipe<MailRecipeInput> {
+    /**
+     * Ingredients of a mail recipe: at least one, and no more than fits in a package.
+     */
+    MapCodec<List<Ingredient>> INGREDIENTS_CODEC = Ingredient.CODEC.listOf(1, PackageContents.SLOTS).fieldOf("ingredients");
+    StreamCodec<RegistryFriendlyByteBuf, List<Ingredient>> INGREDIENTS_STREAM_CODEC =
+          Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list(PackageContents.SLOTS));
+
     ServiceAddress getAddress();
 
-    NonNullList<Ingredient> getIngredients();
+    List<Ingredient> getIngredients();
 
     ItemStack getResultItem(HolderLookup.Provider registries);
 
@@ -47,6 +62,16 @@ public interface MailRecipe extends Recipe<MailRecipeInput> {
     @Override
     default @NotNull RecipeBookCategory recipeBookCategory() {
         return RecipeBookCategories.CRAFTING_MISC;
+    }
+
+    @Override
+    default @NotNull String group() {
+        return "";
+    }
+
+    @Override
+    default boolean showNotification() {
+        return false;
     }
 
     @Override
@@ -96,18 +121,18 @@ public interface MailRecipe extends Recipe<MailRecipeInput> {
      * Regular result assemble method. Does not mutate world state. Can be called as many times as needed.
      */
     @Override
-    default @NotNull ItemStack assemble(MailRecipeInput input, HolderLookup.Provider registries) {
-        return getResultItem(registries).copy();
+    default @NotNull ItemStack assemble(MailRecipeInput input) {
+        return getResultItem(input.level().registryAccess()).copy();
     }
 
     /**
      * Special assemble method, that allows performing extra actions, that could potentially mutate the world state.<br>
      * - This method should be called only once per craft, when the crafting is guaranteed.<br>
-     * - Should return the same item "shape" (type, count), as {@link MailRecipe#assemble(MailRecipeInput, HolderLookup.Provider)},
+     * - Should return the same item "shape" (type, count), as {@link MailRecipe#assemble(MailRecipeInput)},
      * to make sure the crafting works properly. Components can be different.
      */
     default @NotNull ItemStack assembleWithSideEffects(MailRecipeInput input, HolderLookup.Provider registries) {
-        return assemble(input, registries);
+        return assemble(input);
     }
 
     /**
@@ -116,7 +141,10 @@ public interface MailRecipe extends Recipe<MailRecipeInput> {
     default NonNullList<ItemStack> getRemainingItems(MailRecipeInput input) {
         NonNullList<ItemStack> remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int i = 0; i < remaining.size(); i++) {
-            remaining.set(i, input.getItem(i).getItem().getCraftingRemainder());
+            @Nullable ItemStackTemplate remainder = input.getItem(i).getItem().getCraftingRemainder();
+            if (remainder != null) {
+                remaining.set(i, remainder.create());
+            }
         }
         return remaining;
     }

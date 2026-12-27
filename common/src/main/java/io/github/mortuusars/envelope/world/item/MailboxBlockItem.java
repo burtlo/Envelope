@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.item;
 
+import net.minecraft.core.Holder;
 import io.github.mortuusars.envelope.network.packet.clientbound.ClientboundOpenMailboxPlacingScreenPacket;
 import io.github.mortuusars.envelope.world.mail.MailService;
 import net.minecraft.core.component.DataComponents;
@@ -46,7 +47,7 @@ public class MailboxBlockItem extends BlockItem {
             }
 
             context.getLevel().playSound(context.getPlayer(), context.getClickedPos(),
-                  getInitialSound(), SoundSource.BLOCKS, 1, 1);
+                  getInitialSound().value(), SoundSource.BLOCKS, 1, 1);
 
             return InteractionResult.SUCCESS;
         }
@@ -54,7 +55,7 @@ public class MailboxBlockItem extends BlockItem {
         return InteractionResult.PASS;
     }
 
-    protected @NotNull SoundEvent getInitialSound() {
-        return SoundEvents.WOOD_PLACE;
+    protected @NotNull Holder<SoundEvent> getInitialSound() {
+        return SoundEvents.WOOD.placeSound().orElseThrow();
     }
 }

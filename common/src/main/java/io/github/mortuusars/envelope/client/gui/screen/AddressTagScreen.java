@@ -1,19 +1,20 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import net.minecraft.core.Holder;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.client.gui.widget.AddressBoxSuggestions;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.world.mail.address.Address;
 import io.github.mortuusars.envelope.world.mail.address.AddressFormatter;
 import io.github.mortuusars.envelope.world.mail.address.AllAddresses;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundAddressTagApplyPacket;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -28,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.stream.Collectors;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -71,15 +72,15 @@ public class AddressTagScreen extends Screen {
         titleLabelY = topPos + 6;
 
         // Clips the autocomplete suggestion text to the box, otherwise it overflows. Upstream did this in EditBoxMixin
-        // (scissor on at HEAD, off at RETURN); a mod that cancels EditBox#renderWidget (Modern UI draws the text
+        // (scissor on at HEAD, off at RETURN); a mod that cancels EditBox#extractWidgetRenderState (Modern UI draws the text
         // itself) skipped the RETURN, the scissor stayed on and everything drawn after the box (title, icon, confirm
         // button) was clipped away. Here both ends are in one method, so the scissor is always closed.
         addressBox = new EditBox(font, leftPos + 26, topPos + 21, 125, 9, Component.empty()) {
             @Override
-            public void renderWidget(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+            public void extractWidgetRenderState(@NotNull GuiGraphicsExtractor guiGraphics) {
                 guiGraphics.enableScissor(getX() - 1, getY(), getX() + getWidth() + 1, getY() + getHeight());
                 try {
-                    super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
+                    super.extractWidgetRenderState(guiGraphics);
                 } finally {
                     guiGraphics.disableScissor();
                 }
@@ -180,7 +181,7 @@ public class AddressTagScreen extends Screen {
 
     protected boolean confirm() {
         if (!isCurrentIdSameAsExistingAddress()) {
-            Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(Envelope.SoundEvents.UI_WRITE.get(), 1f));
+            Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(Envelope.SoundEvents.UI_WRITE.get())));
             int slot = this.hand == InteractionHand.MAIN_HAND ? Minecrft.player().getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND;
             new ServerboundAddressTagApplyPacket(slot, getOrCreateAddressFromCurrentValue()).sendToServer();
         }
@@ -206,11 +207,14 @@ public class AddressTagScreen extends Screen {
     // -- Render
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
+        super.extractRenderState(guiGraphics);
 
         guiGraphics.pose().pushMatrix();
-        suggestions.render(guiGraphics, mouseX, mouseY, partialTick);
+        suggestions.extractRenderState(guiGraphics);
         guiGraphics.pose().popMatrix();
 
         renderLabels(guiGraphics);
@@ -218,7 +222,7 @@ public class AddressTagScreen extends Screen {
         renderTargetPreview(guiGraphics, mouseX, mouseY);
     }
 
-    // 1.21.11: a screen over the game (not a menu) says so; Screen#renderBackground then draws the transparent
+    // 1.21.11: a screen over the game (not a menu) says so; Screen#extractBackground then draws the transparent
     // background and the subtitles that the HUD defers to it. Same as vanilla's BookEditScreen and sign screens.
     @Override
     public boolean isInGameUi() {
@@ -226,27 +230,27 @@ public class AddressTagScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
-    protected void renderLabels(@NotNull GuiGraphics guiGraphics) {
-        guiGraphics.drawString(font, title, titleLabelX, titleLabelY, Colors.GUI_LABEL, false);
+    protected void renderLabels(@NotNull GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.text(font, title, titleLabelX, titleLabelY, Colors.GUI_LABEL, false);
     }
 
-    protected void renderAddressIcon(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderAddressIcon(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         Address address = getMatchedKnownAddress().orElse(Address.UNKNOWN);
 
         int color = !address.equals(Address.UNKNOWN) ? 0xFFFFEAC2 : 0x88FFEAC2;
-        guiGraphics.drawString(font, AddressFormatter.getIcon(address), leftPos + 17, topPos + 21, color, true);
+        guiGraphics.text(font, AddressFormatter.getIcon(address), leftPos + 17, topPos + 21, color, true);
 
         if (address != Address.UNKNOWN && isHovering(15, 20, 9, 9, mouseX, mouseY)) {
             guiGraphics.setTooltipForNextFrame(font, address.getType().translate(), mouseX, mouseY);
         }
     }
 
-    protected void renderTargetPreview(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void renderTargetPreview(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         ItemStack target = getTargetPreview();
         if (target.isEmpty()) {
             return;
@@ -262,7 +266,7 @@ public class AddressTagScreen extends Screen {
         guiGraphics.pose().translate(x + (float) size / 2, y + (float) size / 2);
         guiGraphics.pose().scale(scale, scale);
         guiGraphics.pose().translate(-8, -8);
-        guiGraphics.renderItem(target, 0, 0);
+        guiGraphics.item(target, 0, 0);
         guiGraphics.pose().popMatrix();
 
         if (isHovering(x - leftPos, y - topPos, size, size, mouseX, mouseY)) {
@@ -286,7 +290,7 @@ public class AddressTagScreen extends Screen {
 
         if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
             if (confirm()) {
-                Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+                Minecrft.get().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             }
             return true;
         }

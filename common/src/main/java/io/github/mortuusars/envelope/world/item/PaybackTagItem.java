@@ -1,11 +1,12 @@
 package io.github.mortuusars.envelope.world.item;
 
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.block.PigeonholeBlock;
 import io.github.mortuusars.envelope.world.inventory.PaybackTagMenu;
 import io.github.mortuusars.envelope.world.item.component.PaybackRequest;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
-import io.github.mortuusars.envelope.lib.mortaar.world.item.ApplicatorItem;
+import io.github.mortuusars.mortaar.Platform;
+import io.github.mortuusars.mortaar.world.item.ApplicatorItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -120,7 +121,7 @@ public class PaybackTagItem extends Item implements ApplicatorItem {
                   serverPlayer,
                   new SimpleMenuProvider((id, inventory, pl) ->
                         new PaybackTagMenu(id, inventory, hand), Component.translatable("container.envelope.payback_tag")),
-                  buffer -> buffer.writeEnum(hand));
+                  new HandMenuData(hand));
             player.getCooldowns().addCooldown(player.getItemInHand(hand), 5); // 1.21.11: cooldowns are keyed by stack
         }
 

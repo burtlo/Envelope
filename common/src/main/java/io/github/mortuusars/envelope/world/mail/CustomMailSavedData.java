@@ -1,12 +1,13 @@
 package io.github.mortuusars.envelope.world.mail;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
 import io.github.mortuusars.envelope.util.PersistentData;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -83,7 +84,7 @@ public class CustomMailSavedData extends SavedData {
 
     // 1.21.11: SavedData.Factory was replaced by SavedDataType; DataFixTypes stays null like upstream.
     public static final SavedDataType<CustomMailSavedData> TYPE =
-          new SavedDataType<>("envelope_mail_data", CustomMailSavedData::new, CODEC, null);
+          new SavedDataType<>(Envelope.resource("mail_data"), CustomMailSavedData::new, CODEC, null);
 
     public static CustomMailSavedData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);

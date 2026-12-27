@@ -1,17 +1,18 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.world.inventory.PaybackTagMenu;
 import io.github.mortuusars.envelope.world.inventory.slot.GhostSlot;
 import io.github.mortuusars.envelope.world.item.component.PaybackDuration;
 import io.github.mortuusars.envelope.world.item.component.PaybackRequest;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.widget.CycleButton;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTime;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
+import io.github.mortuusars.envelope.client.gui.widget.CycleButton;
+import io.github.mortuusars.mortaar.util.GameTime;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -40,13 +41,11 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
     protected ImageButton confirmButton;
 
     public PaybackTagScreen(PaybackTagMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, TEXTURE);
+        super(menu, playerInventory, title, TEXTURE, 186, 161);
     }
 
     @Override
     protected void init() {
-        imageWidth = 186;
-        imageHeight = 161;
         super.init();
         inventoryLabelX = 12;
 
@@ -85,7 +84,7 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
               Arrays.stream(PaybackDuration.values()).toList(), getMenu().getPaybackDuration(), durationSprites)
               .setTooltips(durationTooltips)
               .setLooping(true)
-              .setClickSound(SoundEvents.UI_BUTTON_CLICK.value())
+              .setClickSound(SoundEvents.UI_BUTTON_CLICK)
               .onCycle(this::changeDuration);
     }
 
@@ -109,12 +108,14 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        super.extractRenderState(guiGraphics);
         renderTargetPreview(guiGraphics, mouseX, mouseY);
     }
 
-    protected void renderTargetPreview(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void renderTargetPreview(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         ItemStack target = getMenu().getTargetPreview();
         if (target.isEmpty()) {
             return;
@@ -130,7 +131,7 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
         guiGraphics.pose().translate(x + (float) size / 2, y + (float) size / 2);
         guiGraphics.pose().scale(scale, scale);
         guiGraphics.pose().translate(-8, -8);
-        guiGraphics.renderItem(target, 0, 0);
+        guiGraphics.item(target, 0, 0);
         guiGraphics.pose().popMatrix();
 
         if (isHovering(x - leftPos, y - topPos, size, size, mouseX, mouseY)) {
@@ -156,7 +157,7 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
             return true;
         }
 
-        if (hoveredSlot != null && hoveredSlot.index < PaybackRequest.SLOTS) {
+        if (getSlotUnderMouse() instanceof GhostSlot) {
             boolean decreasing = scrollY < 0;
             boolean fast = Minecraft.getInstance().hasShiftDown();
             changeRequestedItemCount(decreasing, fast);
@@ -173,7 +174,7 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
             return true;
         }
 
-        if (hoveredSlot != null && hoveredSlot.index < PaybackRequest.SLOTS) {
+        if (getSlotUnderMouse() instanceof GhostSlot) {
             if (keyCode == InputConstants.KEY_ADD || keyCode == InputConstants.KEY_EQUALS) {
                 changeRequestedItemCount(false, Minecraft.getInstance().hasShiftDown());
                 return true;
@@ -189,26 +190,29 @@ public class PaybackTagScreen extends AbstractInHandContainerScreen<PaybackTagMe
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int x, int y) {
-        if (hoveredSlot instanceof GhostSlot slot && slot.hasItem()) {
-            // Prevents tooltip overlapping the slot, to not obstruct the item count
-            x = Math.max(x, leftPos + slot.x + 11);
+    public boolean renderSlotTooltip(GuiGraphicsExtractor guiGraphics, SlotWidget widget) {
+        if (!(widget.slot() instanceof GhostSlot slot) || !slot.hasItem() || !widget.isHovered() || !getMenu().getCarried().isEmpty()) {
+            return false;
         }
-        super.renderTooltip(guiGraphics, x, y);
+
+        // Prevents tooltip overlapping the slot, to not obstruct the item count
+        int x = Math.max(guiGraphics.mouseX(), leftPos + slot.x + 11);
+        ItemStack stack = slot.getItem();
+        guiGraphics.setTooltipForNextFrame(font, getSlotTooltip(slot, stack), stack.getTooltipImage(), x, guiGraphics.mouseY());
+        return true;
     }
 
     @Override
-    protected @NotNull List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        if (hoveredSlot instanceof GhostSlot slot && slot.getItem() == stack) {
-            List<Component> components = super.getTooltipFromContainerItem(stack);
+    public List<Component> getSlotTooltip(Slot slot, ItemStack stack) {
+        List<Component> components = super.getSlotTooltip(slot, stack);
+        if (slot instanceof GhostSlot) {
             components.add(Component.translatable("gui.envelope.payback_tag.tooltip.scroll"));
-            return components;
         }
-        return super.getTooltipFromContainerItem(stack);
+        return components;
     }
 
     protected void changeRequestedItemCount(boolean decreasing, boolean fast) {
-        if (!(hoveredSlot instanceof GhostSlot)) {
+        if (!(getSlotUnderMouse() instanceof GhostSlot hoveredSlot)) {
             return;
         }
 

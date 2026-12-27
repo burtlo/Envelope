@@ -28,7 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -44,18 +44,18 @@ final class ScreenShots {
     static void run(ClientGameTestContext context, TestSingleplayerContext singleplayer, List<String> problems) {
         useItem(context, singleplayer, problems, "screen_letter_edit", () -> new ItemStack(Envelope.Items.LETTER_AND_QUILL.get()),
               LetterEditScreen.class, () -> {
-                  context.getInput().typeChars("Dear tester, hello from 1.21.11");
+                  context.getInput().typeChars("Dear tester, hello from 26.4");
                   context.waitTicks(2);
-                  expectTyped(context, problems, "screen_letter_edit", "Dear tester, hello from 1.21.11");
+                  expectTyped(context, problems, "screen_letter_edit", "Dear tester, hello from 26.4");
                   context.takeScreenshot("screen_letter_edit_typed");
                   // Select everything: the formatting toolbar only shows while text is selected. It used to be pushed
                   // forward with a z translation; this shot shows whether anything is drawn over it now.
                   context.getInput().holdControl();
-                  context.getInput().pressKey(GLFW.GLFW_KEY_A);
+                  context.getInput().pressKey(InputConstants.KEY_A);
                   context.getInput().releaseControl();
                   context.waitTicks(3);
               });
-        useItem(context, singleplayer, problems, "screen_letter_view", () -> new ItemStack(Envelope.Items.LETTER.get()),
+        useItem(context, singleplayer, problems, "screen_letter_view", ScreenShots::writtenLetter,
               LetterViewScreen.class, null);
         useItem(context, singleplayer, problems, "screen_address_tag", () -> new ItemStack(Envelope.Items.ADDRESS_TAG.get()),
               AddressTagScreen.class, () -> {
@@ -104,7 +104,7 @@ final class ScreenShots {
                 level.setBlock(pos, Envelope.Blocks.LETTER.get().defaultBlockState()
                       .setValue(io.github.mortuusars.envelope.world.block.LetterBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
                 ((io.github.mortuusars.envelope.world.block.LetterBlockEntity) level.getBlockEntity(pos))
-                      .setLetter(new ItemStack(Envelope.Items.LETTER.get()));
+                      .setLetter(writtenLetter());
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 player.inventoryMenu.broadcastChanges();
                 return pos;
@@ -126,6 +126,14 @@ final class ScreenShots {
     }
 
     /** A payback box only opens when it carries mail that asks for something back. */
+    private static ItemStack writtenLetter() {
+        ItemStack letter = new ItemStack(Envelope.Items.LETTER.get());
+        letter.set(Envelope.DataComponents.LETTER_CONTENT, new io.github.mortuusars.envelope.world.item.component.LetterContent(
+              net.minecraft.network.chat.Component.literal("Dear tester,\n\nthis letter has text, a second paragraph and a line that is long enough to wrap.\n\n")
+                    .append(net.minecraft.network.chat.Component.literal("Bold red").withStyle(net.minecraft.ChatFormatting.BOLD, net.minecraft.ChatFormatting.RED))));
+        return letter;
+    }
+
     private static ItemStack paybackBox() {
         ItemStack mail = new ItemStack(Envelope.Items.LETTER.get());
         Mail.setPaybackRequest(mail, new PaybackRequest(List.of(StackIngredient.createDefault())));
@@ -217,25 +225,25 @@ final class ScreenShots {
                 // screen from the game resets that state, so it is set here and the widgets are built again.
                 context.runOnClient(client -> {
                     client.setLastInputType(net.minecraft.client.InputType.KEYBOARD_TAB);
-                    client.screen.resize(client.screen.width, client.screen.height);
+                    client.gui.screen().resize(client.gui.screen().width, client.gui.screen().height);
                 });
                 context.waitTicks(2);
             }
             String focus = context.computeOnClient(client -> "last input type: " + client.getLastInputType() + ", focused widget: "
-                  + (client.screen.getFocused() == null ? "none" : client.screen.getFocused().getClass().getName()));
+                  + (client.gui.screen().getFocused() == null ? "none" : client.gui.screen().getFocused().getClass().getName()));
             EnvelopeClientGameTest.write(context.computeOnClient(client -> client.gameDirectory.toPath()
                   .resolve("envelope_port_results").resolve(name + "_focus.txt")), List.of(focus));
             context.getInput().typeChars(address);
             context.waitTicks(3);
             context.takeScreenshot(name);
-            String typed = context.computeOnClient(client -> client.screen == null ? "(no screen)" : client.screen.children().stream()
+            String typed = context.computeOnClient(client -> client.gui.screen() == null ? "(no screen)" : client.gui.screen().children().stream()
                   .filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
                   .map(widget -> ((net.minecraft.client.gui.components.EditBox) widget).getValue())
                   .findFirst().orElse("(no text box)"));
             if (!typed.equals(address)) {
                 problems.add(name + ": typed '" + address + "' but the address box holds '" + typed + "'");
             }
-            context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+            context.getInput().pressKey(InputConstants.KEY_RETURN);
             context.waitTicks(20);
             String placed = singleplayer.getServer().computeOnServer(server -> {
                 ServerLevel level = server.getPlayerList().getPlayers().getFirst().level();
@@ -413,11 +421,11 @@ final class ScreenShots {
 
     private static void close(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
         context.runOnClient(client -> {
-            if (client.screen != null) {
-                client.screen.onClose();
+            if (client.gui.screen() != null) {
+                client.gui.screen().onClose();
             }
         });
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
         context.setScreen(() -> null);
         singleplayer.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().closeContainer());
@@ -427,8 +435,8 @@ final class ScreenShots {
     /** The text in the open screen's text box (vanilla EditBox or Envelope's TextBox) must be what was typed. */
     private static void expectTyped(ClientGameTestContext context, List<String> problems, String name, String expected) {
         String typed = context.computeOnClient(client -> {
-            if (client.screen == null) return "(no screen)";
-            for (var widget : client.screen.children()) {
+            if (client.gui.screen() == null) return "(no screen)";
+            for (var widget : client.gui.screen().children()) {
                 if (widget instanceof net.minecraft.client.gui.components.EditBox box) return box.getValue();
                 if (widget instanceof io.github.mortuusars.envelope.client.gui.widget.textbox.TextBox box) {
                     return box.getEditor().getText().toStringWithoutFormatting();

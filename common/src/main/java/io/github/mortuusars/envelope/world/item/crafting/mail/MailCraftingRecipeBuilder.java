@@ -1,10 +1,12 @@
 package io.github.mortuusars.envelope.world.item.crafting.mail;
 
+import org.jetbrains.annotations.Nullable;
+import java.util.Objects;
+import net.minecraft.world.item.ItemStackTemplate;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
 import net.minecraft.core.NonNullList;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.resources.ResourceKey;
@@ -12,7 +14,7 @@ import net.minecraft.core.registries.Registries;
 
 public class MailCraftingRecipeBuilder extends MailRecipeBuilder {
     private final NonNullList<Ingredient> ingredients = NonNullList.create();
-    private ItemStack result = ItemStack.EMPTY;
+    private @Nullable ItemStackTemplate result;
     private float experience;
 
     public MailCraftingRecipeBuilder(ServiceAddress address) {
@@ -20,22 +22,22 @@ public class MailCraftingRecipeBuilder extends MailRecipeBuilder {
     }
 
     @Override
-    public ItemStack getResult() {
-        return result;
+    public ItemStackTemplate getResult() {
+        return Objects.requireNonNull(result, "Recipe result is not set.");
     }
 
-    public MailCraftingRecipeBuilder forResult(ItemStack result) {
+    public MailCraftingRecipeBuilder forResult(ItemStackTemplate result) {
         this.result = result;
         return this;
     }
 
     public MailCraftingRecipeBuilder forResult(ItemLike item, int count) {
-        this.result = new ItemStack(item, count);
+        this.result = new ItemStackTemplate(item.asItem(), count);
         return this;
     }
 
     public MailCraftingRecipeBuilder forResult(ItemLike item) {
-        this.result = new ItemStack(item, 1);
+        this.result = new ItemStackTemplate(item.asItem(), 1);
         return this;
     }
 
@@ -57,7 +59,7 @@ public class MailCraftingRecipeBuilder extends MailRecipeBuilder {
     }
 
     public void save(RecipeOutput output, Identifier id) {
-        MailCraftingRecipe recipe = new MailCraftingRecipe(getAddress(), ingredients, result, experience);
+        MailCraftingRecipe recipe = new MailCraftingRecipe(getAddress(), ingredients, getResult(), experience);
         output.accept(ResourceKey.create(Registries.RECIPE, id), recipe, null); // 1.21.11: recipes are keyed by ResourceKey
     }
 }

@@ -1,5 +1,8 @@
 package io.github.mortuusars.envelope.command.argument;
 
+import net.minecraft.network.codec.StreamCodec;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.commands.arguments.SerializableArgument;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,27 +18,34 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public class AddressArgument implements ArgumentType<Address> {
+public class AddressArgument implements SerializableArgument.ContextFree<Address> {
+    /**
+     * The client only checks the syntax, so the expected address type is not sent.
+     */
+    public static final SerializableArgument.Type<AddressArgument> TYPE = new SerializableArgument.Type<>(
+          MapCodec.unit(() -> new AddressArgument(null)),
+          StreamCodec.of((buffer, argument) -> {}, buffer -> new AddressArgument(null)));
+
     private final @Nullable Address.Type type;
 
     protected AddressArgument(@Nullable Address.Type type) {
         this.type = type;
     }
 
-    public static AddressArgument all() {
-        return new AddressArgument(null);
+    public static ArgumentType<Address> all() {
+        return new AddressArgument(null).toBrigadier();
     }
 
-    public static AddressArgument block() {
-        return new AddressArgument(Address.Type.BLOCK);
+    public static ArgumentType<Address> block() {
+        return new AddressArgument(Address.Type.BLOCK).toBrigadier();
     }
 
-    public static AddressArgument player() {
-        return new AddressArgument(Address.Type.PLAYER);
+    public static ArgumentType<Address> player() {
+        return new AddressArgument(Address.Type.PLAYER).toBrigadier();
     }
 
-    public static AddressArgument entity() {
-        return new AddressArgument(Address.Type.SERVICE);
+    public static ArgumentType<Address> entity() {
+        return new AddressArgument(Address.Type.SERVICE).toBrigadier();
     }
 
     public static BlockAddress getBlock(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
@@ -47,6 +57,11 @@ public class AddressArgument implements ArgumentType<Address> {
               + Address.Type.BLOCK.getSerializedName() + ", Got: "
               + address.getType().getSerializedName());
         throw new SimpleCommandExceptionType(message).create();
+    }
+
+    @Override
+    public SerializableArgument.Type<AddressArgument> type() {
+        return TYPE;
     }
 
     @Override

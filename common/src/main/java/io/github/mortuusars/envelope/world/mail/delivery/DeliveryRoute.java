@@ -176,7 +176,7 @@ public class DeliveryRoute {
 
         public Optional<BlockPos> getCurrentLocation(Level level, float progress) {
             if (startPos().isPresent() && endPos().isPresent()) {
-                Vec3 pos = Position.lerp(level, startPos().get(), endPos().get(), Mth.clamp(progress, 0, 1));
+                Vec3 pos = Position.lerp(level, startPos().get(), endPos().get(), Math.clamp(progress, 0, 1));
                 return Optional.of(BlockPos.containing(pos));
             }
             return Optional.empty();

@@ -1,10 +1,10 @@
 package io.github.mortuusars.envelope.network.packet.serverbound;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.network.packet.Packet;
+import io.github.mortuusars.mortaar.network.packet.Packet;
 import io.github.mortuusars.envelope.world.block.mailbox.MailboxBlock;
 import io.github.mortuusars.envelope.world.item.MailboxBlockItem;
-import io.github.mortuusars.envelope.lib.mortaar.network.codec.StreamCodecs;
+import io.github.mortuusars.mortaar.network.codec.StreamCodecs;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -40,6 +40,12 @@ public record ServerboundMailboxPlacePacket(InteractionHand hand, String address
 
         if (mailbox.isEmpty() || !(mailbox.getItem() instanceof MailboxBlockItem)) {
             Envelope.LOGGER.error("Cannot handle {} packet: {} is not a valid mailbox item.", ID, mailbox);
+            return false;
+        }
+
+        if (!player.isWithinBlockInteractionRange(hitResult.getBlockPos(), 1.0)) {
+            Envelope.LOGGER.error("Cannot handle {} packet from {}: block at pos [{}] is too far away.",
+                  ID, player.getScoreboardName(), hitResult.getBlockPos());
             return false;
         }
 

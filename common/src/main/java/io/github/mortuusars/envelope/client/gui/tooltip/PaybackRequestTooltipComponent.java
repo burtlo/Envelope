@@ -7,11 +7,11 @@ import io.github.mortuusars.envelope.world.item.component.PaybackDuration;
 import io.github.mortuusars.envelope.world.item.component.PaybackRequest;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public record PaybackRequestTooltipComponent(PaybackRequest paybackRequest) implements ClientTooltipComponent {
     public static final Identifier SLOT_SPRITE = Envelope.resource("tooltip/payback/slot");
@@ -43,13 +43,13 @@ public record PaybackRequestTooltipComponent(PaybackRequest paybackRequest) impl
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics guiGraphics) { // 1.21.11: also gets the tooltip size
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
         ItemStack tagPreview = switch (paybackRequest().duration()) {
             case SHORT -> PAYBACK_TAG_SHORT;
             case MEDIUM -> PAYBACK_TAG_MEDIUM;
             case LONG -> PAYBACK_TAG_LONG;
         };
-        guiGraphics.renderFakeItem(tagPreview, x - 1, y + 4, 0);
+        guiGraphics.fakeItem(tagPreview, x - 1, y + 4, 0);
 
         int slots = paybackRequest().items().size();
 
@@ -62,20 +62,20 @@ public record PaybackRequestTooltipComponent(PaybackRequest paybackRequest) impl
 
             if (i == 0) {
                 // Left border
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, 24, 24, 0, 0, slotX - 3, y, 3, 24);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, 24, 24, 0, 0, slotX - 3, y, 3, 24);
             }
 
             if (i == slots - 1) {
                 // Right border
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, 24, 24, 21, 0, slotX + 18, y, 3, 24);
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, 24, 24, 21, 0, slotX + 18, y, 3, 24);
             }
 
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, 24, 24, 3, 0, slotX, y, 18, 24);
-            guiGraphics.renderFakeItem(stack, slotX + 1, slotY + 1, 0);
-            guiGraphics.renderItemDecorations(font, stack, slotX + 1, slotY + 1);
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, 24, 24, 3, 0, slotX, y, 18, 24);
+            guiGraphics.fakeItem(stack, slotX + 1, slotY + 1, 0);
+            guiGraphics.itemDecorations(font, stack, slotX + 1, slotY + 1);
 
             if (ingredient.items().unwrapKey().isPresent()) {
-                guiGraphics.drawString(font, "#", slotX + 1 + 19 - 2 - font.width("#"), y + 1, Colors.WHITE, true);
+                guiGraphics.text(font, "#", slotX + 1 + 19 - 2 - font.width("#"), y + 1, Colors.WHITE, true);
             }
         }
     }

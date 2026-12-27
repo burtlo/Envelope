@@ -60,7 +60,7 @@ final class DataCounts {
         // Structure pieces are loaded on demand: every .nbt file must load
         Set<Identifier> templateFiles = files(resources, "structure", ".nbt");
         compare(lines, "structure template (.nbt)", templateFiles,
-              templateFiles.stream().filter(id -> server.getStructureManager().get(id).isPresent()));
+              templateFiles.stream().filter(id -> server.getStructureTemplateManager().get(id).isPresent()));
 
         // Tags: every tag file in the envelope namespace must exist as a bound tag in its registry
         tags(lines, server, resources, Registries.ITEM, "tags/item");

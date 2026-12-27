@@ -7,7 +7,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.RandomSequences;
 import net.minecraft.world.level.CustomSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -39,17 +38,15 @@ public abstract class ServerLevelMixin extends Level implements MailServiceHolde
 
     protected ServerLevelMixin(WritableLevelData levelData, ResourceKey<Level> dimension,
                                RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration,
-                               boolean isClientSide, boolean isDebug,
-                               long biomeZoomSeed, int maxChainedNeighborUpdates) { // 1.21.11: profiler parameter removed
+                               boolean isClientSide, int maxChainedNeighborUpdates) {
         super(levelData, dimension, registryAccess, dimensionTypeRegistration,
-              isClientSide, isDebug, biomeZoomSeed, maxChainedNeighborUpdates);
+              isClientSide, maxChainedNeighborUpdates);
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(MinecraftServer server, Executor dispatcher, LevelStorageSource.LevelStorageAccess levelStorageAccess,
                         ServerLevelData serverLevelData, ResourceKey<Level> dimension, LevelStem levelStem,
-                        boolean isDebug, long biomeZoomSeed, // 1.21.11: ChunkProgressListener parameter removed
-                        List<CustomSpawner> customSpawners, boolean tickTime, RandomSequences randomSequences, CallbackInfo ci) {
+                        List<CustomSpawner> customSpawners, boolean tickTime, CallbackInfo ci) {
         if (dimension() == OVERWORLD) { // Mail works only in overworld, hence why it's only instantiated on it.
             envelope$mailService = MailService.create((ServerLevel) (Object) this);
         }

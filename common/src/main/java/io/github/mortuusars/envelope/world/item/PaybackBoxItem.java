@@ -1,9 +1,10 @@
 package io.github.mortuusars.envelope.world.item;
 
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.inventory.PaybackPackingMenu;
 import io.github.mortuusars.envelope.world.item.component.PaybackSubject;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -53,7 +54,7 @@ public class PaybackBoxItem extends Item {
             stack.set(Envelope.DataComponents.OPEN, Unit.INSTANCE);
             Platform.openMenu(serverPlayer, new SimpleMenuProvider((id, inventory, pl) ->
                         new PaybackPackingMenu(id, inventory, hand), stack.getHoverName()),
-                  buffer -> buffer.writeEnum(hand));
+                  new HandMenuData(hand));
         }
 
         player.level().playSound(player, player, Envelope.SoundEvents.PAPER_USE.get(), SoundSource.PLAYERS, 0.6f, 0.95f);

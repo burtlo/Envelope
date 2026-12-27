@@ -1,14 +1,14 @@
 package io.github.mortuusars.envelope.world.item.crafting;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.item.ItemStackTemplate;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.LetterAndQuillItem;
 import io.github.mortuusars.envelope.world.item.LetterItem;
 import io.github.mortuusars.envelope.world.item.mail.Mail;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -16,9 +16,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 public class LetterCloningRecipe extends CustomRecipe {
-	public LetterCloningRecipe(CraftingBookCategory category) {
-		super(category);
-	}
+    public static final LetterCloningRecipe INSTANCE = new LetterCloningRecipe();
 
 	public boolean matches(CraftingInput input, Level level) {
 		int copies = 0;
@@ -46,7 +44,7 @@ public class LetterCloningRecipe extends CustomRecipe {
 		return !sourceStack.isEmpty() && copies > 0;
 	}
 
-	public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+	public @NotNull ItemStack assemble(CraftingInput input) {
 		int copies = 0;
 		ItemStack sourceStack = ItemStack.EMPTY;
 
@@ -85,9 +83,9 @@ public class LetterCloningRecipe extends CustomRecipe {
 
 		for (int i = 0; i < items.size(); i++) {
 			ItemStack stack = input.getItem(i);
-			ItemStack remainingItem = stack.getItem().getCraftingRemainder(); // 1.21.11: returns an ItemStack (EMPTY when none)
-			if (!remainingItem.isEmpty()) {
-				items.set(i, remainingItem);
+			@Nullable ItemStackTemplate remainingItem = stack.getItem().getCraftingRemainder();
+			if (remainingItem != null) {
+				items.set(i, remainingItem.create());
 			} else if (stack.getItem() instanceof LetterItem) {
 				items.set(i, stack.copyWithCount(1));
 				break;

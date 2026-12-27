@@ -1,11 +1,12 @@
 package io.github.mortuusars.envelope.world.level.saveddata;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.google.common.base.Preconditions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.network.packet.clientbound.ClientboundSyncDeathLockDataPacket;
 import io.github.mortuusars.envelope.world.item.component.SealLock;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -107,5 +108,5 @@ public class SealLocks extends SavedData {
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
     public static final SavedDataType<SealLocks> TYPE =
-          new SavedDataType<>("envelope_seal_locks", SealLocks::new, CODEC, null);
+          new SavedDataType<>(Envelope.resource("seal_locks"), SealLocks::new, CODEC, null);
 }

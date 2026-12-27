@@ -1,7 +1,7 @@
 package io.github.mortuusars.envelope.network.packet.serverbound;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.network.packet.Packet;
+import io.github.mortuusars.mortaar.network.packet.Packet;
 import io.github.mortuusars.envelope.world.block.mailbox.MailboxBlock;
 import io.github.mortuusars.envelope.world.item.AddressTagItem;
 import net.minecraft.core.BlockPos;
@@ -39,6 +39,12 @@ public record ServerboundMailboxAddressTagApplyPacket(InteractionHand hand, Stri
 
         if (!(tag.getItem() instanceof AddressTagItem)) {
             Envelope.LOGGER.error("Cannot handle {} packet: item in hand is not an AddressTagItem, but {}.", ID, tag);
+            return false;
+        }
+
+        if (!player.isWithinBlockInteractionRange(pos, 1.0)) {
+            Envelope.LOGGER.error("Cannot handle {} packet from {}: block at pos [{}] is too far away.",
+                  ID, player.getScoreboardName(), pos);
             return false;
         }
 

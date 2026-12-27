@@ -6,16 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:exploration_map",
               "decoration": "minecraft:red_x",
-              "destination": "envelope:on_collapsed_mail_hub_explorer_maps",
-              "function": "minecraft:exploration_map",
+              "destination": "#envelope:on_collapsed_mail_hub_explorer_maps",
               "skip_existing_chunks": false,
               "zoom": 1
             },
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "translate": "envelope.filled_map.collapsed_mail_hub"
               },

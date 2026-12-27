@@ -1,18 +1,18 @@
 package io.github.mortuusars.envelope;
 
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
+import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.client.gui.tooltip.*;
 import io.github.mortuusars.envelope.client.renderer.SealRenderer;
 import io.github.mortuusars.envelope.world.inventory.tooltip.SealDieTooltip;
 import io.github.mortuusars.envelope.world.item.component.*;
 import io.github.mortuusars.envelope.world.item.component.seal.Seal;
 import io.github.mortuusars.envelope.world.item.tooltip.MailAddressTagTooltip;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.tooltip.Tooltips;
+import io.github.mortuusars.mortaar.client.gui.tooltip.Tooltips;
 import io.github.mortuusars.envelope.client.renderer.item.HasLetterContentProperty;
 import io.github.mortuusars.envelope.client.renderer.item.PaybackDurationProperty;
 import io.github.mortuusars.envelope.client.renderer.item.SealTintSource;
-import net.minecraft.client.color.item.ItemTintSources;
-import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
-import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
 import net.minecraft.resources.Identifier;
 
 public class EnvelopeClient {
@@ -53,9 +53,9 @@ public class EnvelopeClient {
         public static final Identifier SEAL_TINT = Envelope.resource("seal");
 
         public static void register() {
-            ConditionalItemModelProperties.ID_MAPPER.put(HAS_CONTENT, HasLetterContentProperty.MAP_CODEC);
-            RangeSelectItemModelProperties.ID_MAPPER.put(PAYBACK_TAG_DURATION, PaybackDurationProperty.MAP_CODEC);
-            ItemTintSources.ID_MAPPER.put(SEAL_TINT, SealTintSource.MAP_CODEC);
+            Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, HAS_CONTENT, HasLetterContentProperty.MAP_CODEC);
+            Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, PAYBACK_TAG_DURATION, PaybackDurationProperty.MAP_CODEC);
+            Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, SEAL_TINT, SealTintSource.MAP_CODEC);
         }
     }
 }

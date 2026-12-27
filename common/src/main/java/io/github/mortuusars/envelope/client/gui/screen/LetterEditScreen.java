@@ -4,14 +4,14 @@ import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.TextBox;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.text.FormattedString;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundLetterEditPacket;
 import io.github.mortuusars.envelope.world.item.LetterAndQuillItem;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
-import io.github.mortuusars.envelope.lib.mortaar.util.ItemAndStack;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
+import io.github.mortuusars.mortaar.util.ItemAndStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -24,7 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -71,7 +71,7 @@ public class LetterEditScreen extends Screen {
               FOLD_BUTTON_SPRITES,
               btn -> {
                   saveChanges(true);
-                  Minecrft.get().setScreen(null);
+                  Minecrft.get().gui.setScreen(null);
               },
               Component.translatable("envelope.letter_and_quill.fold_button")));
         foldButton.setTooltip(Tooltip.create(Component.translatable("envelope.letter_and_quill.fold_button")
@@ -97,7 +97,7 @@ public class LetterEditScreen extends Screen {
 
     // -- Render
 
-    // 1.21.11: a screen over the game (not a menu) says so; Screen#renderBackground then draws the transparent
+    // 1.21.11: a screen over the game (not a menu) says so; Screen#extractBackground then draws the transparent
     // background and the subtitles that the HUD defers to it. Same as vanilla's BookEditScreen and sign screens.
     @Override
     public boolean isInGameUi() {
@@ -105,9 +105,9 @@ public class LetterEditScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     // -- Input

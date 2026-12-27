@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.mail.service.cloud_depository;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
@@ -241,7 +242,7 @@ public class CloudDepository {
             return MailDropOffResult.returned(context.getMail(), RETURN_MESSAGE_CAPACITY_ALREADY_AT_MAX);
         }
 
-        int newCapacity = Mth.clamp(accountData.getCapacity() + increase, 1, maxCapacity);
+        int newCapacity = Math.clamp(accountData.getCapacity() + increase, 1, maxCapacity);
         accountData.setCapacity(newCapacity);
         getData().setDirty();
 
@@ -270,14 +271,14 @@ public class CloudDepository {
         depositedItem = Mail.removeAllDeliveryData(depositedItem.copy());
 
         Component depositedItemComponent = !depositedItem.isEmpty()
-              ? depositedItem.getHoverName().plainCopy().withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_RED).withUnderlined(true).withHoverEvent(new HoverEvent.ShowItem(depositedItem)))
+              ? depositedItem.getHoverName().plainCopy().withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_RED).withUnderlined(true).withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(depositedItem))))
               : Component.translatable("letter.envelope.cloud_depository.deposit_report.item").withStyle(ChatFormatting.DARK_RED);
 
         ItemStack withdrawalRequestLetter = createWithdrawalRequestLetter(service.getLevel().registryAccess());
         Component withdrawalRequestComponent = Component.translatable("letter.envelope.cloud_depository.withdrawal_request.name").withStyle(Style.EMPTY
               .withColor(ChatFormatting.DARK_BLUE)
               .withUnderlined(true)
-              .withHoverEvent(new HoverEvent.ShowItem(withdrawalRequestLetter)));
+              .withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(withdrawalRequestLetter))));
 
         return Mail.of(Envelope.Items.SEALED_SERVICE_LETTER)
               .serviceLetterMeaning(LETTER_MEANING_DEPOSIT_REPORT)
@@ -309,7 +310,7 @@ public class CloudDepository {
                 if (hasElements) {
                     randomIndexableItems.append(", ");
                 }
-                MutableComponent itemName = item.getHoverName().plainCopy().withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_RED).withUnderlined(true).withHoverEvent(new HoverEvent.ShowItem(item)));
+                MutableComponent itemName = item.getHoverName().plainCopy().withStyle(Style.EMPTY.withColor(ChatFormatting.DARK_RED).withUnderlined(true).withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(item))));
                 randomIndexableItems.append(itemName);
                 hasElements = true;
             }

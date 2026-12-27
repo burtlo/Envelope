@@ -3,7 +3,7 @@ package io.github.mortuusars.envelope.client.renderer.entity.layer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mortuusars.envelope.client.model.PigeonModel;
 import io.github.mortuusars.envelope.client.renderer.entity.state.PigeonRenderState;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -29,6 +29,6 @@ public class PigeonGhostGlowLayer extends RenderLayer<PigeonRenderState, PigeonM
         }
 
         submitNodeCollector.submitModel(getParentModel(), state, poseStack, RenderTypes.entityTranslucentEmissive(state.texture),
-              LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(state, 0.0F), GLOW_COLOR, null, state.outlineColor, null);
+              LightCoordsUtil.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(state, 0.0F), GLOW_COLOR, null, state.outlineColor);
     }
 }

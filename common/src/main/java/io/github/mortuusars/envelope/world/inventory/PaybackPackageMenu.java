@@ -5,7 +5,6 @@ import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.inventory.slot.PreviewSlot;
 import io.github.mortuusars.envelope.world.item.component.PaybackSubject;
 import io.github.mortuusars.envelope.world.item.mail.Mail;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,8 +29,8 @@ public class PaybackPackageMenu extends PackageMenu {
         this(Envelope.MenuTypes.PAYBACK_PACKAGE.get(), containerId, inventory, hand);
     }
 
-    public static PaybackPackageMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        return new PaybackPackageMenu(id, inventory, buffer.readEnum(InteractionHand.class));
+    public static PaybackPackageMenu fromNetwork(int id, Inventory inventory, HandMenuData data) {
+        return new PaybackPackageMenu(id, inventory, data.hand());
     }
 
     public PaybackSubject getPaybackSubject() {

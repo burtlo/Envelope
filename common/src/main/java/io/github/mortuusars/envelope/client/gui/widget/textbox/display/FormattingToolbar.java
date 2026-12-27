@@ -4,9 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.TextBox;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.text.Formatting;
-import io.github.mortuusars.envelope.lib.mortaar.util.Pos2i;
+import io.github.mortuusars.mortaar.util.Pos2i;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -16,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public class FormattingToolbar {
     public static final Identifier TEXTURE = Envelope.resource("textures/gui/formatting_toolbar.png");
@@ -160,7 +160,7 @@ public class FormattingToolbar {
         return getTextBox().isFocused() && getTextBox().getEditor().isSelecting();
     }
 
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (!isVisible() || !shouldShow()) return;
 
         // 1.21.11: the GUI is 2D, there is no z to push the toolbar forward with; it draws over what was drawn before it
@@ -182,7 +182,7 @@ public class FormattingToolbar {
                 }
             }
 
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + button.area.getX(), y + button.area.getY(),
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, x + button.area.getX(), y + button.area.getY(),
                     button.uv.x, button.uv.y + vOffset, button.area.getWidth(), button.area.getHeight(), 256, 256);
         }
 
@@ -206,7 +206,7 @@ public class FormattingToolbar {
                 if (formattingButton.isHovering((int) (mouseX - x), (int) (mouseY - y))) {
                     getTextBox().getEditor().applyFormatting(Formatting.of(formattingButton.formatting()));
                     Minecraft.getInstance().getSoundManager().play(
-                            SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1, 0.3f));
+                            SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1, 0.3f));
                     return true;
                 }
             }

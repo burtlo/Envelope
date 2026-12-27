@@ -1,9 +1,10 @@
 package io.github.mortuusars.envelope.test.cases;
 
+import net.minecraft.world.entity.EntitySpawnRequest;
 import com.mojang.serialization.DataResult;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.test.BuggerTests;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTimeId;
+import io.github.mortuusars.mortaar.bugger.test.BuggerTests;
+import io.github.mortuusars.mortaar.util.GameTimeId;
 import io.github.mortuusars.envelope.world.KnownPlayers;
 import io.github.mortuusars.envelope.world.block.mailbox.InboxStorage;
 import io.github.mortuusars.envelope.world.block.mailbox.MailboxesSavedData;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +52,7 @@ import java.util.function.Consumer;
 /**
  * Port tests (1.21.11, phase 2 D7): saved data, block entities and entities must read back exactly what was written.
  * <p>
- * Saved data goes through a real {@link DimensionDataStorage} (write file, new storage, read file) in a scratch folder,
+ * Saved data goes through a real {@link SavedDataStorage} (write file, new storage, read file) in a scratch folder,
  * so the DataFixTypes == null path (handled by Fabric API) is exercised too. Every case first checks that the test data
  * actually encodes to something non-empty, otherwise a round trip of nothing would pass.
  * <p>
@@ -64,7 +65,7 @@ public class SaveLoadTests extends BuggerTests {
             KnownPlayers data = new KnownPlayers();
             data.add(player);
             data.setDefaultAddress(player, new BlockAddress("envelope_test_default"));
-            return roundTrip(player, KnownPlayers.type("envelope_players_port_test"), data);
+            return roundTrip(player, KnownPlayers.type(Envelope.resource("players_port_test")), data);
         });
 
         add("SaveLoad_MailDropOffHandlerSavedData", player -> {
@@ -121,7 +122,7 @@ public class SaveLoadTests extends BuggerTests {
     private static <T extends SavedData> DataResult<Boolean> roundTrip(ServerPlayer player, SavedDataType<T> type, T data) {
         MinecraftServer server = player.level().getServer();
         RegistryOps<Tag> ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        Path dir = server.getServerDirectory().resolve("envelope_port_tests").resolve(type.id());
+        Path dir = server.getServerDirectory().resolve("envelope_port_tests").resolve(type.id().getPath());
         try {
             Tag before = type.codec().encodeStart(ops, data).getOrThrow();
             if (before instanceof CompoundTag compound && compound.isEmpty()) {
@@ -129,13 +130,13 @@ public class SaveLoadTests extends BuggerTests {
             }
 
             Files.createDirectories(dir);
-            try (DimensionDataStorage write = new DimensionDataStorage(dir, server.getFixerUpper(), server.registryAccess())) {
+            try (SavedDataStorage write = new SavedDataStorage(dir, server.getFixerUpper(), server.registryAccess())) {
                 write.set(type, data);
                 write.saveAndJoin();
             }
 
             @Nullable T loaded;
-            try (DimensionDataStorage read = new DimensionDataStorage(dir, server.getFixerUpper(), server.registryAccess())) {
+            try (SavedDataStorage read = new SavedDataStorage(dir, server.getFixerUpper(), server.registryAccess())) {
                 loaded = read.get(type);
             }
             if (loaded == null) {
@@ -149,7 +150,7 @@ public class SaveLoadTests extends BuggerTests {
         } catch (Exception e) {
             return DataResult.error(() -> type + ": " + e);
         } finally {
-            deleteQuietly(dir.resolve(type.id() + ".dat"));
+            deleteQuietly(type.id().withSuffix(".dat").resolveAgainst(dir));
         }
     }
 
@@ -203,7 +204,7 @@ public class SaveLoadTests extends BuggerTests {
             entity.snapTo(player.getX(), player.getY(), player.getZ(), 0, 0);
             fill.accept(entity);
             CompoundTag before = save(entity);
-            @Nullable Entity loaded = EntityType.loadEntityRecursive(before, level, EntitySpawnReason.LOAD, EntityProcessor.NOP);
+            @Nullable Entity loaded = EntityType.loadEntityRecursive(before, level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), EntityProcessor.NOP);
             if (loaded == null) {
                 return DataResult.error(() -> type + ": entity could not be loaded from " + before);
             }

@@ -1,13 +1,12 @@
 package io.github.mortuusars.envelope.fabric;
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry; // 1.21.11 (FCAP 21.11): NeoForgeConfigRegistry -> api.v5.ConfigRegistry
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry; // 1.21.11 (FCAP 21.11): NeoForgeConfigRegistry -> api.v5.ConfigRegistry
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.command.EnvelopeCommand;
 import io.github.mortuusars.envelope.event.CommonEvents;
 import io.github.mortuusars.envelope.event.ServerEvents;
-import io.github.mortuusars.envelope.fabric.integration.graves.GravesCompat;
-import io.github.mortuusars.envelope.integration.Mods;
 import io.github.mortuusars.envelope.world.entity.CharredPigeon;
 import io.github.mortuusars.envelope.world.entity.CourierBat;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
@@ -38,15 +37,15 @@ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.NestedLootTable;
-import net.neoforged.fml.config.ModConfig;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 
 public class EnvelopeFabric implements ModInitializer {
     @Override
     public void onInitialize() {
-        // Port: Mortaar is vendored (no longer its own mod), so its initializer runs first, from here.
-        new io.github.mortuusars.envelope.lib.mortaar.fabric.MortaarFabric().onInitialize();
         Envelope.init();
+
+        FabricEntityDataRegistry.register(Envelope.resource("pigeon_variant"), Envelope.EntityDataSerializers.PIGEON_VARIANT.get());
 
         // 1.21.11 (port decision D-b): vanilla stopped sending recipes to clients in 1.21.2. Opt Envelope's own
         // recipe serializers into Fabric API's recipe sync, so JEI on the client can show mailing recipes and the
@@ -60,8 +59,8 @@ public class EnvelopeFabric implements ModInitializer {
         RecipeSynchronization.synchronizeRecipeSerializer(Envelope.RecipeSerializers.MAIL_LETTER_BROADCASTING.get());
         RecipeSynchronization.synchronizeRecipeSerializer(Envelope.RecipeSerializers.MAIL_PAYBACK_REQUEST_CANCELING.get());
 
-        ConfigRegistry.INSTANCE.register(Envelope.ID, ModConfig.Type.SERVER, Config.Server.SPEC);
-        ConfigRegistry.INSTANCE.register(Envelope.ID, ModConfig.Type.COMMON, Config.Common.SPEC);
+        ConfigRegistry.INSTANCE.register(Envelope.ID, ModConfig.Type.SYNCED, Config.Server.SPEC);
+        ConfigRegistry.INSTANCE.register(Envelope.ID, ModConfig.Type.LOCAL, Config.Common.SPEC);
         ConfigRegistry.INSTANCE.register(Envelope.ID, ModConfig.Type.CLIENT, Config.Client.SPEC);
 
         CommonEvents.commonSetup();
@@ -91,7 +90,7 @@ public class EnvelopeFabric implements ModInitializer {
               MobCategory.MONSTER, Envelope.EntityTypes.CHARRED_PIGEON.get(), 1, 1, 1);
         BiomeModifications.create(Envelope.resource("charred_pigeon_spawn_cost"))
               .add(ModificationPhase.ADDITIONS, biomeSelector -> biomeSelector.hasTag(Envelope.Tags.Biomes.ALLOWS_CHARRED_PIGEON_SPAWNS),
-                    context -> context.getSpawnSettings().setSpawnCost(Envelope.EntityTypes.CHARRED_PIGEON.get(), 0.7, 0.15));
+                    context -> context.getMobSpawnSettings().addMobCharge(Envelope.EntityTypes.CHARRED_PIGEON.get(), 0.7, 0.15));
 
         SpawnPlacements.register(Envelope.EntityTypes.PIGEON.get(), SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING, Pigeon::checkSpawnRules);
@@ -109,10 +108,6 @@ public class EnvelopeFabric implements ModInitializer {
 
         ServerPlayerEvents.COPY_FROM.register(ServerEvents::playerCopy);
 
-        if (Mods.UNIVERSAL_GRAVES.isLoaded()) {
-            GravesCompat.init();
-        }
-
         LootTableEvents.MODIFY.register(EnvelopeFabric::modifyLoot);
     }
 
@@ -123,19 +118,22 @@ public class EnvelopeFabric implements ModInitializer {
         }
 
         if (BuiltInLootTables.ABANDONED_MINESHAFT.equals(tableKey)) {
-            builder.pool(LootPool.lootPool()
-                  .add(NestedLootTable.lootTableReference(Envelope.LootTables.ABANDONED_MINESHAFT_INJECT))
-                  .build());
+            provider.get(Envelope.LootTables.ABANDONED_MINESHAFT_INJECT)
+                  .ifPresent(table -> builder.pool(LootPool.lootPool()
+                        .add(NestedLootTable.lootTableReference(table))
+                        .build()));
         }
         if (BuiltInLootTables.PILLAGER_OUTPOST.equals(tableKey)) {
-            builder.pool(LootPool.lootPool()
-                  .add(NestedLootTable.lootTableReference(Envelope.LootTables.PILLAGER_OUTPOST_INJECT))
-                  .build());
+            provider.get(Envelope.LootTables.PILLAGER_OUTPOST_INJECT)
+                  .ifPresent(table -> builder.pool(LootPool.lootPool()
+                        .add(NestedLootTable.lootTableReference(table))
+                        .build()));
         }
         if (BuiltInLootTables.RUINED_PORTAL.equals(tableKey)) {
-            builder.pool(LootPool.lootPool()
-                  .add(NestedLootTable.lootTableReference(Envelope.LootTables.RUINED_PORTAL_INJECT))
-                  .build());
+            provider.get(Envelope.LootTables.RUINED_PORTAL_INJECT)
+                  .ifPresent(table -> builder.pool(LootPool.lootPool()
+                        .add(NestedLootTable.lootTableReference(table))
+                        .build()));
         }
     }
 }

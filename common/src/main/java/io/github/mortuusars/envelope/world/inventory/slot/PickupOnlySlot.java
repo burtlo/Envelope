@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class PickupOnlySlot extends Slot {
     public PickupOnlySlot(Container container, int slot, int x, int y) {
-        super(container, slot, x, y);
+        super(container, slot, x, y, Section.CONTAINER);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package io.github.mortuusars.envelope.world.item.crafting.mail;
 
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import java.util.List;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -14,18 +16,14 @@ import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
 import io.github.mortuusars.envelope.world.mail.address.type.PlayerAddress;
 import io.github.mortuusars.envelope.world.mail.delivery.Delivery;
-import io.github.mortuusars.envelope.lib.mortaar.serialization.Codecs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeSerializer;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
@@ -33,25 +31,32 @@ import java.util.Map;
 import java.util.Optional;
 
 public class MailLetterBroadcastingRecipe extends CustomMailRecipe {
+    public static final MapCodec<MailLetterBroadcastingRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+          ServiceAddress.DEFINITION_CODEC.fieldOf("address").forGetter(MailLetterBroadcastingRecipe::getAddress),
+          INGREDIENTS_CODEC.forGetter(MailLetterBroadcastingRecipe::getIngredients)
+    ).apply(i, MailLetterBroadcastingRecipe::new));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MailLetterBroadcastingRecipe> STREAM_CODEC = StreamCodec.composite(
+          ServiceAddress.STREAM_CODEC, MailLetterBroadcastingRecipe::getAddress,
+          INGREDIENTS_STREAM_CODEC, MailLetterBroadcastingRecipe::getIngredients,
+          MailLetterBroadcastingRecipe::new
+    );
+
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static final ServiceLetterMeaning LETTER_MEANING_BROADCAST_REPORT =
           new ServiceLetterMeaning(Envelope.resource("mail_service/broadcast_report"));
 
-    private final NonNullList<Ingredient> ingredients;
-    private final ItemStack result = Mail.of(Envelope.Items.SERVICE_LETTER)
-          .name(Component.translatable("letter.envelope.broadcast_report.name"))
-          .serviceLetterMeaning(LETTER_MEANING_BROADCAST_REPORT)
-          .itemStack();
+    private final List<Ingredient> ingredients;
     private final Optional<Component> info = Optional.of(Component.translatable("recipe.envelope.mailing.mail_service.letter_broadcasting.info"));
 
-    public MailLetterBroadcastingRecipe(ServiceAddress address, NonNullList<Ingredient> ingredients) {
+    public MailLetterBroadcastingRecipe(ServiceAddress address, List<Ingredient> ingredients) {
         super(address);
         this.ingredients = ingredients;
     }
 
     @Override
-    public @NotNull NonNullList<Ingredient> getIngredients() {
+    public @NotNull List<Ingredient> getIngredients() {
         return ingredients;
     }
 
@@ -72,12 +77,10 @@ public class MailLetterBroadcastingRecipe extends CustomMailRecipe {
 
     @Override
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registries) {
-        return result;
-    }
-
-    @Override
-    public @NotNull ItemStack assemble(MailRecipeInput input, HolderLookup.Provider registries) {
-        return getResultItem(registries).copy();
+        return Mail.of(Envelope.Items.SERVICE_LETTER)
+              .name(Component.translatable("letter.envelope.broadcast_report.name"))
+              .serviceLetterMeaning(LETTER_MEANING_BROADCAST_REPORT)
+              .itemStack();
     }
 
     @Override
@@ -108,7 +111,7 @@ public class MailLetterBroadcastingRecipe extends CustomMailRecipe {
                   .append("\n\n")
                   .append(getAddress().getComponent());
 
-            return Mail.of(assemble(input, registries))
+            return Mail.of(assemble(input))
                   .set(Envelope.DataComponents.LETTER_CONTENT, new LetterContent(reportText))
                   .itemStack();
         } else if (defaultAddresses.isEmpty()
@@ -123,7 +126,7 @@ public class MailLetterBroadcastingRecipe extends CustomMailRecipe {
                   .append("\n\n")
                   .append(getAddress().getComponent());
 
-            return Mail.of(assemble(input, registries))
+            return Mail.of(assemble(input))
                   .set(Envelope.DataComponents.LETTER_CONTENT, new LetterContent(reportText))
                   .itemStack();
         } else {
@@ -159,37 +162,9 @@ public class MailLetterBroadcastingRecipe extends CustomMailRecipe {
                   .append("\n\n")
                   .append(getAddress().getComponent());
 
-            return Mail.of(assemble(input, registries))
+            return Mail.of(assemble(input))
                   .set(Envelope.DataComponents.LETTER_CONTENT, new LetterContent(reportText))
                   .itemStack();
-        }
-    }
-
-    public static class Serializer implements RecipeSerializer<MailLetterBroadcastingRecipe> {
-        public static final MapCodec<MailLetterBroadcastingRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-              ServiceAddress.DEFINITION_CODEC
-                    .fieldOf("address")
-                    .forGetter(MailLetterBroadcastingRecipe::getAddress),
-              Codecs.recipeIngredients(PackageContents.SLOTS, Envelope.RecipeTypes.MAILING.get())
-                    .fieldOf("ingredients")
-                    .forGetter(MailLetterBroadcastingRecipe::getIngredients)
-        ).apply(i, MailLetterBroadcastingRecipe::new));
-
-        public static final StreamCodec<RegistryFriendlyByteBuf, MailLetterBroadcastingRecipe> STREAM_CODEC = StreamCodec.composite(
-              ServiceAddress.STREAM_CODEC, MailLetterBroadcastingRecipe::getAddress,
-              // 1.21.11: Ingredient.EMPTY removed; decode straight into a NonNullList
-              ByteBufCodecs.collection(NonNullList::createWithCapacity, Ingredient.CONTENTS_STREAM_CODEC, PackageContents.SLOTS), MailLetterBroadcastingRecipe::getIngredients,
-              MailLetterBroadcastingRecipe::new
-        );
-
-        @Override
-        public @NotNull MapCodec<MailLetterBroadcastingRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public @NotNull StreamCodec<RegistryFriendlyByteBuf, MailLetterBroadcastingRecipe> streamCodec() {
-            return STREAM_CODEC;
         }
     }
 }

@@ -1,22 +1,27 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import org.jetbrains.annotations.Nullable;
+import java.util.List;
+import java.util.ArrayList;
+import io.github.mortuusars.envelope.client.gui.widget.ScreenSlotWidget;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import io.github.mortuusars.envelope.world.inventory.AbstractInHandContainerMenu;
 import io.github.mortuusars.envelope.world.inventory.slot.DisabledSlot;
 import io.github.mortuusars.envelope.world.inventory.slot.PickupOnlySlot;
 import io.github.mortuusars.envelope.world.inventory.slot.PreviewSlot;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
-public class AbstractInHandContainerScreen<T extends AbstractInHandContainerMenu> extends AbstractContainerScreen<T> {
+public class AbstractInHandContainerScreen<T extends AbstractInHandContainerMenu> extends AbstractContainerScreen<T> implements ScreenSlotWidget.Hooks {
     private final Identifier texture;
 
-    public AbstractInHandContainerScreen(T menu, Inventory playerInventory, Component title, Identifier texture) {
-        super(menu, playerInventory, title);
+    public AbstractInHandContainerScreen(T menu, Inventory playerInventory, Component title, Identifier texture, int imageWidth, int imageHeight) {
+        super(menu, playerInventory, title, imageWidth, imageHeight);
         this.texture = texture;
     }
 
@@ -35,10 +40,23 @@ public class AbstractInHandContainerScreen<T extends AbstractInHandContainerMenu
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : getMenu().slots) {
+            widgets.add(new ScreenSlotWidget(slot, minecraft, imageWidth, leftPos, topPos, this));
+        }
+        setSlotWidgets(widgets);
+    }
+
+    protected @Nullable Slot getSlotUnderMouse() {
+        @Nullable SlotWidget widget = getHoveredSlot();
+        return widget != null ? widget.slot() : null;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         updateButtons();
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        renderTooltip(guiGraphics, mouseX, mouseY);
+        super.extractRenderState(guiGraphics);
     }
 
     protected void updateButtons() {
@@ -46,24 +64,24 @@ public class AbstractInHandContainerScreen<T extends AbstractInHandContainerMenu
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        renderBg(guiGraphics, guiGraphics.partialTicks(), guiGraphics.mouseX(), guiGraphics.mouseY());
+    }
+
+    protected void renderBg(GuiGraphicsExtractor guiGraphics, float partialTick, int mouseX, int mouseY) {
+        guiGraphics.blit(GuiPipeline.TEXTURED, texture, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void renderSlot(GuiGraphics guiGraphics, Slot slot, int mouseX, int mouseY) {
-        super.renderSlot(guiGraphics, slot, mouseX, mouseY);
-        renderSlotOverlays(guiGraphics, slot);
-    }
-
-    protected void renderSlotOverlays(GuiGraphics guiGraphics, Slot slot) {
+    public void renderOverSlot(GuiGraphicsExtractor guiGraphics, Slot slot, boolean isHovered) {
         if (slot instanceof PreviewSlot) {
             guiGraphics.pose().pushMatrix();
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, PreviewSlot.OVERLAY_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, PreviewSlot.OVERLAY_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
             guiGraphics.pose().popMatrix();
         } else if (shouldRenderDisabledOverlayOver(slot)) {
             guiGraphics.pose().pushMatrix();
-            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, DisabledSlot.OVERLAY_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
+            guiGraphics.blitSprite(GuiPipeline.TEXTURED, DisabledSlot.OVERLAY_SPRITE, slot.x - 1, slot.y - 1, 18, 18);
             guiGraphics.pose().popMatrix();
         }
     }

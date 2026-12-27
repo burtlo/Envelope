@@ -1,10 +1,11 @@
 package io.github.mortuusars.envelope.world.block.mailbox;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.Bugger;
+import io.github.mortuusars.mortaar.bugger.Bugger;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -87,7 +88,7 @@ public class InboxStorage extends SavedData {
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
     public static final SavedDataType<InboxStorage> TYPE =
-          new SavedDataType<>("envelope_inboxes", InboxStorage::new, CODEC, null);
+          new SavedDataType<>(Envelope.resource("inboxes"), InboxStorage::new, CODEC, null);
 
     public static InboxStorage get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);

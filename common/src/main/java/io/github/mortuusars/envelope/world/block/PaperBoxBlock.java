@@ -1,7 +1,7 @@
 package io.github.mortuusars.envelope.world.block;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.util.VoxelShapeUtils;
+import io.github.mortuusars.mortaar.util.VoxelShapeUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -153,15 +153,6 @@ public class PaperBoxBlock extends Block {
         return entity instanceof LivingEntity living
               ? (float) living.getAttributeValue(Attributes.SAFE_FALL_DISTANCE)
               : 0f;
-    }
-
-    @Override
-    public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) { // 1.21.11: renamed
-        if (entity.fallDistance <= 0) {
-            super.updateEntityMovementAfterFallOn(level, entity);
-        } else {
-            entity.setDeltaMovement(entity.getDeltaMovement().multiply(1.0, 0.75f, 1.0));
-        }
     }
 
     public float reduceFallDistance(BlockState state, BlockPos pos, Entity entity, float fallDistance) {

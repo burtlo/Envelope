@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:bamboo_pigeonhole"
+        "recipes": "envelope:bamboo_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

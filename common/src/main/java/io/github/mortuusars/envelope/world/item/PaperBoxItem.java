@@ -1,9 +1,10 @@
 package io.github.mortuusars.envelope.world.item;
 
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.block.PaperBoxBlock;
 import io.github.mortuusars.envelope.world.inventory.PackingMenu;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
@@ -48,7 +49,7 @@ public class PaperBoxItem extends BlockItem {
             stack.set(Envelope.DataComponents.OPEN, Unit.INSTANCE);
             SimpleMenuProvider menuProvider = new SimpleMenuProvider((id, inventory, pl) ->
                   new PackingMenu(id, inventory, hand), stack.getHoverName());
-            Platform.openMenu(serverPlayer, menuProvider, buffer -> buffer.writeEnum(hand));
+            Platform.openMenu(serverPlayer, menuProvider, new HandMenuData(hand));
         }
 
         player.level().playSound(player, player, Envelope.SoundEvents.PAPER_USE.get(), SoundSource.PLAYERS, 0.6f, 0.95f);

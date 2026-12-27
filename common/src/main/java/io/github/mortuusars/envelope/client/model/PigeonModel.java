@@ -2,9 +2,8 @@ package io.github.mortuusars.envelope.client.model;
 
 import io.github.mortuusars.envelope.client.renderer.entity.state.PigeonRenderState;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
-import io.github.mortuusars.envelope.lib.mortaar.util.Easing;
+import io.github.mortuusars.mortaar.util.Easing;
 import net.minecraft.Optionull;
-import net.minecraft.client.model.BabyModelTransform;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -232,7 +231,7 @@ public class PigeonModel extends EntityModel<PigeonRenderState> {
 
     public static float getEatingProgress(Pigeon pigeon, float partialTick) {
         int eatingTicks = pigeon.getEatingTicks();
-        return eatingTicks > 0 ? Mth.clamp((eatingTicks + partialTick) / 10f, 0.0f, 1.0f) : 0;
+        return eatingTicks > 0 ? Math.clamp((eatingTicks + partialTick) / 10f, 0.0f, 1.0f) : 0;
     }
 
     public static boolean isChunky(Pigeon pigeon) {

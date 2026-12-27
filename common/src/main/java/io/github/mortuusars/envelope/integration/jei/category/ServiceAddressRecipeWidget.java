@@ -2,13 +2,13 @@ package io.github.mortuusars.envelope.integration.jei.category;
 
 import io.github.mortuusars.envelope.integration.jei.EnvelopeJeiPlugin;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
-import io.github.mortuusars.envelope.lib.mortaar.util.TextUtil;
+import io.github.mortuusars.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.util.TextUtil;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.locale.Language;
@@ -42,7 +42,7 @@ public class ServiceAddressRecipeWidget implements IRecipeWidget {
     }
 
     @Override
-    public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) { // JEI 27: draw was renamed
+    public void drawWidget(GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) { // JEI 27: draw was renamed
         int x = area.position().x() + area.width() / 2 - textWidth / 2;
         int y = area.position().y();
 

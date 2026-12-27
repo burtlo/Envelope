@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:paper_box"
+        "recipes": "envelope:paper_box"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -1,5 +1,8 @@
 package io.github.mortuusars.envelope.world.entity;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.Optional;
+import net.minecraft.world.item.ItemStackTemplate;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
@@ -15,7 +18,7 @@ import io.github.mortuusars.envelope.world.entity.ai.goal.courier.StartDeliveryF
 import io.github.mortuusars.envelope.world.entity.ai.goal.pigeon.*;
 import io.github.mortuusars.envelope.world.entity.spawning.SpawnableEntityData;
 import io.github.mortuusars.envelope.world.mail.delivery.*;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.Bugger;
+import io.github.mortuusars.mortaar.bugger.Bugger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -66,7 +69,6 @@ import java.util.*;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ConversionParams;
-import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.animal.feline.Ocelot;
@@ -76,7 +78,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.animal.Animal;
 
 // 1.21.11: VariantHolder was removed; getVariant/setVariant stay as plain methods. Consumable.OverrideConsumeSound replaces getEatingSound.
-public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Consumable.OverrideConsumeSound {
+public class Pigeon extends Animal implements PhysicalCourier {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static final List<String> IGNORED_TAGS = Arrays.asList(
@@ -154,8 +156,8 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
     public Pigeon(EntityType<? extends Pigeon> entityType, Level level) {
         super(entityType, level);
         moveControl = new FlyingMoveControl(this, 10, false);
-        setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
-        setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+        setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
+        setPathfindingMalus(PathType.FIRE, -1.0F);
         setCanPickUpLoot(true);
     }
 
@@ -318,7 +320,7 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
 
             if (getEatingTicks() == 5) {
                 if (level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, mainHandItem),
+                    serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(mainHandItem)),
                           position().x, position().y + 0.3, position().z, 5, 0.25, 0.25, 0.25, 0);
                 }
                 playSound(getConsumeSound(mainHandItem), 0.5f, getRandom().nextFloat() * 0.2f + 0.9f);
@@ -391,7 +393,7 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
         this.oFlap = this.flap;
         this.oFlapSpeed = this.flapSpeed;
         this.flapSpeed = this.flapSpeed + (float) (!this.onGround() && !this.isPassenger() ? 4 : -1) * 0.3F;
-        this.flapSpeed = Mth.clamp(this.flapSpeed, 0.0F, 1.0F);
+        this.flapSpeed = Math.clamp(this.flapSpeed, 0.0F, 1.0F);
         if (!this.onGround() && this.flapping < 1.0F) {
             this.flapping = 1.0F;
         }
@@ -581,6 +583,10 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
     }
 
     @Override
+    protected boolean omnidirectionalAirMover() {
+        return true;
+    }
+
     public boolean isFlying() {
         return !this.onGround() && !isPassenger();
     }
@@ -660,9 +666,13 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
         return Envelope.SoundEvents.PIGEON_AMBIENT.get();
     }
 
-    @Override
-    public @NotNull SoundEvent getConsumeSound(ItemStack stack) { // 1.21.11: was getEatingSound
+    public @NotNull SoundEvent getConsumeSound(ItemStack stack) {
         return Envelope.SoundEvents.PIGEON_EAT.get();
+    }
+
+    @Override
+    public @NotNull Optional<Holder<SoundEvent>> getConsumeSoundOverride(ItemStack stack) {
+        return Optional.of(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(getConsumeSound(stack)));
     }
 
     @Override
@@ -724,7 +734,7 @@ public class Pigeon extends Animal implements FlyingAnimal, PhysicalCourier, Con
     public @NotNull InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.getItemInHand(hand).is(Items.DEBUG_STICK)) {
             setNoAi(!isNoAi());
-            player.displayClientMessage(Component.literal("Set NoAI of " + getName().getString() + " to: " + isNoAi()), true);
+            player.sendOverlayMessage(Component.literal("Set NoAI of " + getName().getString() + " to: " + isNoAi()));
             return InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);

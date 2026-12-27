@@ -1,15 +1,16 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
+import org.jetbrains.annotations.Nullable;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.world.inventory.PaybackPackingMenu;
 import io.github.mortuusars.envelope.world.inventory.slot.PreviewSlot;
 import io.github.mortuusars.envelope.world.inventory.slot.RequestedItemSlot;
 import io.github.mortuusars.envelope.world.item.PaybackPackageItem;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -19,11 +20,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public class PaybackPackingScreen extends AbstractInHandContainerScreen<PaybackPackingMenu> {
     public static final Identifier TEXTURE = Envelope.resource("textures/gui/payback_packing.png");
@@ -32,13 +32,11 @@ public class PaybackPackingScreen extends AbstractInHandContainerScreen<PaybackP
     protected ImageButton packButton;
 
     public PaybackPackingScreen(PaybackPackingMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, TEXTURE);
+        super(menu, playerInventory, title, TEXTURE, 176, 178);
     }
 
     @Override
     protected void init() {
-        imageWidth = 176;
-        imageHeight = 178;
         super.init();
 
         packButton = addRenderableWidget(new ImageButton(leftPos + 126, topPos + 39, 26, 21,
@@ -57,19 +55,19 @@ public class PaybackPackingScreen extends AbstractInHandContainerScreen<PaybackP
     @Override
     protected void updateButtons() {
         packButton.active = !getMenu().isPacked();
-        packButton.visible = getMenu().canPack();
+        packButton.setVisible(getMenu().canPack());
     }
 
     @Override
-    protected void renderSlot(GuiGraphics guiGraphics, Slot slot, int mouseX, int mouseY) {
+    public void renderUnderSlot(GuiGraphicsExtractor guiGraphics, Slot slot) {
         if (slot instanceof RequestedItemSlot requestedItemSlot) {
             if (!slot.hasItem()) {
                 ItemStack preview = requestedItemSlot.getIngredient().getRollingDisplayedStack();
                 guiGraphics.pose().pushMatrix();
-                guiGraphics.renderItem(preview, slot.x, slot.y);
-                guiGraphics.renderItemDecorations(Minecrft.get().font, preview, slot.x, slot.y);
+                guiGraphics.item(preview, slot.x, slot.y);
+                guiGraphics.itemDecorations(Minecrft.get().font, preview, slot.x, slot.y);
                 if (requestedItemSlot.getIngredient().items().unwrapKey().isPresent()) {
-                    guiGraphics.drawString(font, "#", slot.x + 1 + 19 - 2 - font.width("#"), slot.y - 1, Colors.WHITE, true);
+                    guiGraphics.text(font, "#", slot.x + 1 + 19 - 2 - font.width("#"), slot.y - 1, Colors.WHITE, true);
                 }
                 guiGraphics.pose().popMatrix();
             }
@@ -77,38 +75,31 @@ public class PaybackPackingScreen extends AbstractInHandContainerScreen<PaybackP
             boolean isFulfilled = requestedItemSlot.getIngredient().test(slot.getItem());
 
             guiGraphics.pose().pushMatrix();
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, slot.x - 1, slot.y - 1, 176, isFulfilled ? 18 : 0, 18, 18, 256, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, slot.x - 1, slot.y - 1, 176, isFulfilled ? 18 : 0, 18, 18, 256, 256);
             guiGraphics.pose().popMatrix();
         }
-
-        super.renderSlot(guiGraphics, slot, mouseX, mouseY);
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int x, int y) {
-        if (menu.getCarried().isEmpty() && hoveredSlot instanceof RequestedItemSlot requestedItemSlot && !requestedItemSlot.hasItem()) {
-            ItemStack stack = requestedItemSlot.getRequestedItemPreview();
-
-            List<Component> lines = requestedItemSlot.getIngredient().items().unwrapKey()
-                  .map(tag -> {
-                      List<Component> list = new ArrayList<>(getTooltipFromContainerItem(stack));
-                      list.addLast(Component.translatable("gui.envelope.payback.accepts_tag").withStyle(ChatFormatting.GRAY));
-                      list.addLast(Component.literal("#" + tag.location()).withStyle(ChatFormatting.GRAY));
-                      return list;
-                  })
-                  .orElseGet(() -> getTooltipFromContainerItem(stack));
-
-            guiGraphics.setTooltipForNextFrame(this.font, lines, stack.getTooltipImage(), x, y);
-        } else {
-            super.renderTooltip(guiGraphics, x, y);
+    public @Nullable Tooltip getEmptySlotTooltip(Slot slot) {
+        if (!menu.getCarried().isEmpty() || !(slot instanceof RequestedItemSlot requestedItemSlot)) {
+            return null;
         }
+
+        ItemStack stack = requestedItemSlot.getRequestedItemPreview();
+        List<Component> lines = getSlotTooltip(slot, stack);
+        requestedItemSlot.getIngredient().items().unwrapKey().ifPresent(tag -> {
+            lines.addLast(Component.translatable("gui.envelope.payback.accepts_tag").withStyle(ChatFormatting.GRAY));
+            lines.addLast(Component.literal("#" + tag.location()).withStyle(ChatFormatting.GRAY));
+        });
+        return Tooltip.createForItem(lines, stack);
     }
 
     @Override
-    protected @NotNull List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        List<Component> components = super.getTooltipFromContainerItem(stack);
+    public List<Component> getSlotTooltip(Slot slot, ItemStack stack) {
+        List<Component> components = super.getSlotTooltip(slot, stack);
 
-        if (hoveredSlot instanceof PreviewSlot) {
+        if (slot instanceof PreviewSlot) {
             PaybackPackageItem.appendPaybackSubjectHoverText(components::add, getMenu().getPaybackSubject());
         }
 

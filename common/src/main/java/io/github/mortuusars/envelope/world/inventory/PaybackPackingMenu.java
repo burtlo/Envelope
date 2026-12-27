@@ -8,7 +8,6 @@ import io.github.mortuusars.envelope.world.item.component.PackageContents;
 import io.github.mortuusars.envelope.world.item.component.PaybackRequest;
 import io.github.mortuusars.envelope.world.item.mail.Mail;
 import io.github.mortuusars.envelope.world.item.component.PaybackSubject;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
@@ -31,8 +30,8 @@ public class PaybackPackingMenu extends PackingMenu {
         this(Envelope.MenuTypes.PAYBACK_PACKING.get(), containerId, playerInventory, hand);
     }
 
-    public static PaybackPackingMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        return new PaybackPackingMenu(id, inventory, buffer.readEnum(InteractionHand.class));
+    public static PaybackPackingMenu fromNetwork(int id, Inventory inventory, HandMenuData data) {
+        return new PaybackPackingMenu(id, inventory, data.hand());
     }
 
     // --
@@ -65,7 +64,7 @@ public class PaybackPackingMenu extends PackingMenu {
     protected Slot createContainerSlot(int index, int x, int y) {
         return getPaybackRequest().getRequestedItem(index)
               .map(requestedItem -> (Slot) new RequestedItemSlot(getContainer(), index, x, y, requestedItem))
-              .orElseGet(() -> new DisabledSlot(getContainer(), index, x, y));
+              .orElseGet(() -> new DisabledSlot(getContainer(), index, x, y, Slot.Section.CONTAINER));
     }
 
     @Override

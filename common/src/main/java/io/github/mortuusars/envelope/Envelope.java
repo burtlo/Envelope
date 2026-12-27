@@ -1,5 +1,15 @@
 package io.github.mortuusars.envelope;
 
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
+import io.github.mortuusars.envelope.util.EitherHolder;
+import io.github.mortuusars.envelope.world.block.dispenser.WasteScoopingDispenseBehavior;
+import com.mojang.serialization.MapCodec;
+import java.util.function.Function;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import com.google.common.base.Preconditions;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.advancements.critereon.BreakPaperBoxWhenFallingTrigger;
@@ -31,7 +41,6 @@ import io.github.mortuusars.envelope.world.item.crafting.mail.MailCraftingRecipe
 import io.github.mortuusars.envelope.world.item.crafting.mail.MailLetterBroadcastingRecipe;
 import io.github.mortuusars.envelope.world.item.crafting.mail.MailPaybackRequestCancelingRecipe;
 import io.github.mortuusars.envelope.world.item.crafting.mail.MailRecipe;
-import io.github.mortuusars.envelope.world.item.crafting.mail.serializer.MailRecipeSerializer;
 import io.github.mortuusars.envelope.world.mail.address.Address;
 import io.github.mortuusars.envelope.world.block.*;
 import io.github.mortuusars.envelope.world.block.occupiable.Occupant;
@@ -45,16 +54,13 @@ import io.github.mortuusars.envelope.world.mail.dropoff.MailDropOffContext;
 import io.github.mortuusars.envelope.world.mail.dropoff.MailDropOffResult;
 import io.github.mortuusars.envelope.world.mail.service.cloud_depository.CloudDepository;
 import io.github.mortuusars.envelope.world.mail.service.ServiceAddressDefinition;
-import io.github.mortuusars.envelope.lib.mortaar.Register;
-import io.github.mortuusars.envelope.lib.mortaar.Registrar;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.Bugger;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.data.EntityData;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.data.OptionalEntityData;
-import io.github.mortuusars.envelope.lib.mortaar.util.DeferredSoundType;
+import io.github.mortuusars.mortaar.Register;
+import io.github.mortuusars.mortaar.Registrar;
+import io.github.mortuusars.mortaar.bugger.Bugger;
+import io.github.mortuusars.mortaar.bugger.data.EntityData;
+import io.github.mortuusars.mortaar.bugger.data.OptionalEntityData;
 import net.minecraft.core.component.predicates.DataComponentPredicate;
-import net.minecraft.advancements.criterion.PlayerTrigger;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.advancements.triggers.PlayerTrigger;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -77,10 +83,8 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -101,6 +105,22 @@ public class Envelope {
 
     public static final Registrar REGISTRAR = Register.registrar(ID);
 
+    private static <T extends Block> Supplier<T> block(String id, Function<BlockBehaviour.Properties, T> factory, BlockBehaviour.Properties properties) {
+        ResourceKey<Block> key = ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, resource(id));
+        return REGISTRAR.block(id, () -> factory.apply(properties.setId(key)));
+    }
+
+    private static <T extends Item> Supplier<T> item(String id, Function<Item.Properties, T> factory, Item.Properties properties) {
+        ResourceKey<Item> key = ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, resource(id));
+        return REGISTRAR.item(id, () -> {
+            T item = factory.apply(properties.setId(key));
+            if (item instanceof BlockItem blockItem) {
+                blockItem.registerBlocks(Item.BY_BLOCK, item);
+            }
+            return item;
+        });
+    }
+
     public static void init() {
         Blocks.init();
         BlockEntityTypes.init();
@@ -118,6 +138,7 @@ public class Envelope {
         RecipeSerializers.init();
         SoundEvents.init();
         ArgumentTypes.init();
+        DispenseBehaviors.init();
         BuggerData.init();
 
         Register.serverboundPacket(ServerboundMailboxMenuInboxActionPacket.TYPE, ServerboundMailboxMenuInboxActionPacket.STREAM_CODEC);
@@ -175,51 +196,51 @@ public class Envelope {
         public static final Supplier<PigeonholeBlock> CRIMSON_PIGEONHOLE = pigeonhole("crimson", net.minecraft.world.level.block.Blocks.CRIMSON_PLANKS.defaultMapColor());
         public static final Supplier<PigeonholeBlock> WARPED_PIGEONHOLE = pigeonhole("warped", net.minecraft.world.level.block.Blocks.WARPED_PLANKS.defaultMapColor());
 
-        public static final Supplier<MailboxBlock> MAILBOX = REGISTRAR.block("mailbox", MailboxBlock::new, BlockBehaviour.Properties.of()
+        public static final Supplier<MailboxBlock> MAILBOX = block("mailbox", MailboxBlock::new, BlockBehaviour.Properties.of()
                     .strength(4f)
-                    .sound(SoundType.WOOD)
+                    .sound(BlockSoundSets.WOOD)
                     .mapColor(MapColor.WOOD));
 
-        public static final Supplier<PaperBoxBlock> PAPER_BOX = REGISTRAR.block("paper_box", PaperBoxBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
+        public static final Supplier<PaperBoxBlock> PAPER_BOX = block("paper_box", PaperBoxBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
                     .ignitedByLava()
                     .strength(0.3f)
-                    .sound(SoundTypes.PAPER)
+                    .sound(BlockSounds.PAPER)
                     .mapColor(MapColor.SAND));
 
-        public static final Supplier<PackageBlock> PACKAGE = REGISTRAR.block("package", PackageBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
+        public static final Supplier<PackageBlock> PACKAGE = block("package", PackageBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
                     .ignitedByLava()
                     .strength(0.4f)
-                    .sound(SoundTypes.PAPER)
+                    .sound(BlockSounds.PAPER)
                     .mapColor(MapColor.SAND)
                     .noOcclusion());
 
-        public static final Supplier<PackageBlock> SEALED_PACKAGE = REGISTRAR.block("sealed_package", PackageBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
+        public static final Supplier<PackageBlock> SEALED_PACKAGE = block("sealed_package", PackageBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
                     .ignitedByLava()
                     .strength(0.4f)
-                    .sound(SoundTypes.PAPER)
+                    .sound(BlockSounds.PAPER)
                     .mapColor(MapColor.SAND)
                     .noOcclusion());
 
-        public static final Supplier<LetterBlock> LETTER = REGISTRAR.block("letter", LetterBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
-                    .sound(SoundTypes.PAPER)
+        public static final Supplier<LetterBlock> LETTER = block("letter", LetterBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
+                    .sound(BlockSounds.PAPER)
                     .ignitedByLava()
                     .instabreak()
                     .noCollision()
                     .noOcclusion());
-        public static final Supplier<LetterBlock> TATTERED_LETTER = REGISTRAR.block("tattered_letter", LetterBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
-                    .sound(SoundTypes.PAPER)
+        public static final Supplier<LetterBlock> TATTERED_LETTER = block("tattered_letter", LetterBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
+                    .sound(BlockSounds.PAPER)
                     .ignitedByLava()
                     .instabreak()
                     .noCollision()
                     .noOcclusion());
-        public static final Supplier<LetterBlock> SERVICE_LETTER = REGISTRAR.block("service_letter", LetterBlock::new, BlockBehaviour.Properties.of()
-                    .pushReaction(PushReaction.DESTROY)
-                    .sound(SoundTypes.PAPER)
+        public static final Supplier<LetterBlock> SERVICE_LETTER = block("service_letter", LetterBlock::new, BlockBehaviour.Properties.of()
+                    .pushReaction(PushReaction.POPPED)
+                    .sound(BlockSounds.PAPER)
                     .ignitedByLava()
                     .instabreak()
                     .noCollision()
@@ -227,7 +248,7 @@ public class Envelope {
 
         private static Supplier<PigeonholeBlock> pigeonhole(String type, MapColor color) {
             String id = type + "_pigeonhole";
-            Supplier<PigeonholeBlock> block = REGISTRAR.block(id, PigeonholeBlock::new, BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BEEHIVE)
+            Supplier<PigeonholeBlock> block = block(id, PigeonholeBlock::new, BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.BEEHIVE)
                         .strength(2f)
                         .mapColor(color));
             PIGEONHOLES.put(Envelope.resource(id), block);
@@ -271,8 +292,8 @@ public class Envelope {
               ResourceKey.create(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE, resource("mailbox"));
 
         static void init() {
-            REGISTRAR.poiType(PIGEONHOLE, 0, 1, PoiTypes::getPigeonholePoiBlockStates);
-            REGISTRAR.poiType(MAILBOX, 0, 1, PoiTypes::getMailboxPoiBlockStates);
+            net.minecraft.world.entity.ai.village.poi.PoiTypes.register(PIGEONHOLE, getPigeonholePoiBlockStates(), 0, 1);
+            net.minecraft.world.entity.ai.village.poi.PoiTypes.register(MAILBOX, getMailboxPoiBlockStates(), 0, 1);
         }
 
         private static Set<BlockState> getPigeonholePoiBlockStates() {
@@ -303,37 +324,37 @@ public class Envelope {
         public static final Supplier<BlockItem> WARPED_PIGEONHOLE = pigeonhole("warped", Blocks.WARPED_PIGEONHOLE);
 
         private static Supplier<BlockItem> pigeonhole(String type, Supplier<PigeonholeBlock> block) {
-            Supplier<BlockItem> item = REGISTRAR.item(type + "_pigeonhole", p -> new BlockItem(block.get(), p), new Item.Properties().useBlockDescriptionPrefix());
+            Supplier<BlockItem> item = item(type + "_pigeonhole", p -> new BlockItem(block.get(), p), new Item.Properties().useBlockDescriptionPrefix());
             PIGEONHOLES.add(item);
             return item;
         }
 
         // --
 
-        public static final Supplier<MailboxBlockItem> MAILBOX = REGISTRAR.item("mailbox", p -> new MailboxBlockItem(Blocks.MAILBOX.get(), p), new Item.Properties().useBlockDescriptionPrefix());
+        public static final Supplier<MailboxBlockItem> MAILBOX = item("mailbox", p -> new MailboxBlockItem(Blocks.MAILBOX.get(), p), new Item.Properties().useBlockDescriptionPrefix());
 
-        public static final Supplier<LetterAndQuillItem> LETTER_AND_QUILL = REGISTRAR.item("letter_and_quill", LetterAndQuillItem::new, new Item.Properties().stacksTo(1));
+        public static final Supplier<LetterAndQuillItem> LETTER_AND_QUILL = item("letter_and_quill", LetterAndQuillItem::new, new Item.Properties().stacksTo(1));
 
-        public static final Supplier<LetterItem> LETTER = REGISTRAR.item("letter", p -> new LetterItem(Blocks.LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
-        public static final Supplier<LetterItem> TATTERED_LETTER = REGISTRAR.item("tattered_letter", p -> new TatteredLetterItem(Blocks.TATTERED_LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
-        public static final Supplier<ServiceLetterItem> SERVICE_LETTER = REGISTRAR.item("service_letter", p -> new ServiceLetterItem(Blocks.SERVICE_LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
+        public static final Supplier<LetterItem> LETTER = item("letter", p -> new LetterItem(Blocks.LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
+        public static final Supplier<LetterItem> TATTERED_LETTER = item("tattered_letter", p -> new TatteredLetterItem(Blocks.TATTERED_LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
+        public static final Supplier<ServiceLetterItem> SERVICE_LETTER = item("service_letter", p -> new ServiceLetterItem(Blocks.SERVICE_LETTER.get(), p), new Item.Properties().useBlockDescriptionPrefix());
 
-        public static final Supplier<SealedLetterItem> SEALED_LETTER = REGISTRAR.item("sealed_letter", p -> new SealedLetterItem(LETTER, p), new Item.Properties());
-        public static final Supplier<SealedLetterItem> SEALED_TATTERED_LETTER = REGISTRAR.item("sealed_tattered_letter", p -> new SealedLetterItem(TATTERED_LETTER, p), new Item.Properties());
-        public static final Supplier<SealedServiceLetterItem> SEALED_SERVICE_LETTER = REGISTRAR.item("sealed_service_letter", p -> new SealedServiceLetterItem(SERVICE_LETTER, p), new Item.Properties());
+        public static final Supplier<SealedLetterItem> SEALED_LETTER = item("sealed_letter", p -> new SealedLetterItem(LETTER, p), new Item.Properties());
+        public static final Supplier<SealedLetterItem> SEALED_TATTERED_LETTER = item("sealed_tattered_letter", p -> new SealedLetterItem(TATTERED_LETTER, p), new Item.Properties());
+        public static final Supplier<SealedServiceLetterItem> SEALED_SERVICE_LETTER = item("sealed_service_letter", p -> new SealedServiceLetterItem(SERVICE_LETTER, p), new Item.Properties());
 
-        public static final Supplier<PaperBoxItem> PAPER_BOX = REGISTRAR.item("paper_box", p -> new PaperBoxItem(Blocks.PAPER_BOX.get(), p), new Item.Properties().stacksTo(16).useBlockDescriptionPrefix());
-        public static final Supplier<PackageItem> PACKAGE = REGISTRAR.item("package", p -> new PackageItem(Blocks.PACKAGE.get(), p), new Item.Properties().stacksTo(1).useBlockDescriptionPrefix());
-        public static final Supplier<SealedPackageItem> SEALED_PACKAGE = REGISTRAR.item("sealed_package", p -> new SealedPackageItem(Blocks.SEALED_PACKAGE.get(), p), new Item.Properties().stacksTo(1).useBlockDescriptionPrefix());
+        public static final Supplier<PaperBoxItem> PAPER_BOX = item("paper_box", p -> new PaperBoxItem(Blocks.PAPER_BOX.get(), p), new Item.Properties().stacksTo(16).useBlockDescriptionPrefix());
+        public static final Supplier<PackageItem> PACKAGE = item("package", p -> new PackageItem(Blocks.PACKAGE.get(), p), new Item.Properties().stacksTo(1).dispensed(DispenseBehaviors.PACKAGE).useBlockDescriptionPrefix());
+        public static final Supplier<SealedPackageItem> SEALED_PACKAGE = item("sealed_package", p -> new SealedPackageItem(Blocks.SEALED_PACKAGE.get(), p), new Item.Properties().stacksTo(1).dispensed(DispenseBehaviors.PACKAGE).useBlockDescriptionPrefix());
 
-        public static final Supplier<PaybackTagItem> PAYBACK_TAG = REGISTRAR.item("payback_tag", PaybackTagItem::new, new Item.Properties());
-        public static final Supplier<PaybackBoxItem> PAYBACK_BOX = REGISTRAR.item("payback_box", PaybackBoxItem::new, new Item.Properties().stacksTo(1));
-        public static final Supplier<PaybackPackageItem> PAYBACK_PACKAGE = REGISTRAR.item("payback_package", PaybackPackageItem::new, new Item.Properties().stacksTo(1));
+        public static final Supplier<PaybackTagItem> PAYBACK_TAG = item("payback_tag", PaybackTagItem::new, new Item.Properties());
+        public static final Supplier<PaybackBoxItem> PAYBACK_BOX = item("payback_box", PaybackBoxItem::new, new Item.Properties().stacksTo(1));
+        public static final Supplier<PaybackPackageItem> PAYBACK_PACKAGE = item("payback_package", PaybackPackageItem::new, new Item.Properties().stacksTo(1));
 
-        public static final Supplier<AddressTagItem> ADDRESS_TAG = REGISTRAR.item("address_tag", AddressTagItem::new, new Item.Properties());
+        public static final Supplier<AddressTagItem> ADDRESS_TAG = item("address_tag", AddressTagItem::new, new Item.Properties());
 
         public static final Map<DyeColor, Supplier<SealStampItem>> DYED_SEAL_STAMPS = new LinkedHashMap<>();
-        public static final Supplier<SealStampItem> SEAL_STAMP = REGISTRAR.item("seal_stamp", SealStampItem::new, stampProperties(SealMaterial.WAX));
+        public static final Supplier<SealStampItem> SEAL_STAMP = item("seal_stamp", SealStampItem::new, stampProperties(SealMaterial.WAX));
         public static final Supplier<SealStampItem> WHITE_SEAL_STAMP = dyedStamp(DyeColor.WHITE);
         public static final Supplier<SealStampItem> LIGHT_GRAY_SEAL_STAMP = dyedStamp(DyeColor.LIGHT_GRAY);
         public static final Supplier<SealStampItem> GRAY_SEAL_STAMP = dyedStamp(DyeColor.GRAY);
@@ -350,14 +371,14 @@ public class Envelope {
         public static final Supplier<SealStampItem> PURPLE_SEAL_STAMP = dyedStamp(DyeColor.PURPLE);
         public static final Supplier<SealStampItem> MAGENTA_SEAL_STAMP = dyedStamp(DyeColor.MAGENTA);
         public static final Supplier<SealStampItem> PINK_SEAL_STAMP = dyedStamp(DyeColor.PINK);
-        public static final Supplier<SoulboundSealStampItem> SOULBOUND_SEAL_STAMP = REGISTRAR.item("soulbound_seal_stamp", SoulboundSealStampItem::new, new Item.Properties().durability(8).stacksTo(1));
+        public static final Supplier<SoulboundSealStampItem> SOULBOUND_SEAL_STAMP = item("soulbound_seal_stamp", SoulboundSealStampItem::new, new Item.Properties().durability(8).stacksTo(1));
 
         private static Supplier<SealStampItem> dyedStamp(DyeColor color) {
             @Nullable ResourceKey<SealMaterial> materialKey = SealMaterial.fromDyeColor(color);
             Preconditions.checkNotNull(materialKey,
                   "Dye color '" + color + "' doesn't have a corresponding material, or it wasn't added to SealMaterial#WAX_COLORS map.");
 
-            Supplier<SealStampItem> item = REGISTRAR.item(color.getSerializedName() + "_seal_stamp", SealStampItem::new, stampProperties(materialKey));
+            Supplier<SealStampItem> item = item(color.getSerializedName() + "_seal_stamp", SealStampItem::new, stampProperties(materialKey));
             DYED_SEAL_STAMPS.put(color, item);
             return item;
         }
@@ -371,9 +392,9 @@ public class Envelope {
         // --
 
         public static final Supplier<SpawnEggItem> PIGEON_SPAWN_EGG = // 1.21.11: spawn eggs no longer take tint colors (upstream: 0x676781 / 0xB8B8CB); they use their own item texture
-              REGISTRAR.item("pigeon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(EntityTypes.PIGEON.get()));
+              item("pigeon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawns(EntityTypes.PIGEON.get()).dispensed(DispenseBehaviorIds.SPAWN_EGG));
         public static final Supplier<SpawnEggItem> CHARRED_PIGEON_SPAWN_EGG = // upstream colors: 0x2B2223 / 0xE85F00
-              REGISTRAR.item("charred_pigeon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(EntityTypes.CHARRED_PIGEON.get()));
+              item("charred_pigeon_spawn_egg", SpawnEggItem::new, new Item.Properties().spawns(EntityTypes.CHARRED_PIGEON.get()).dispensed(DispenseBehaviorIds.SPAWN_EGG));
 
         static void init() {
         }
@@ -506,8 +527,8 @@ public class Envelope {
     }
 
     public static class EntityDataSerializers {
-        public static final Supplier<EntityDataSerializer<Holder<PigeonVariant>>> PIGEON_VARIANT =
-              REGISTRAR.entityDataSerializer("pigeon_variant", EntityDataSerializer.forValueType(PigeonVariant.STREAM_CODEC));
+        public static final EntityDataSerializer<Holder<PigeonVariant>> PIGEON_VARIANT_SERIALIZER = EntityDataSerializer.forValueType(PigeonVariant.STREAM_CODEC);
+        public static final Supplier<EntityDataSerializer<Holder<PigeonVariant>>> PIGEON_VARIANT = () -> PIGEON_VARIANT_SERIALIZER;
 
         static void init() {
         }
@@ -515,20 +536,20 @@ public class Envelope {
 
     public static class MenuTypes {
         public static final Supplier<MenuType<MailboxMenu>> MAILBOX =
-              REGISTRAR.menuType("mailbox", MailboxMenu::fromNetwork);
+              REGISTRAR.menuType("mailbox", MailboxMenu::fromNetwork, MailboxMenu.MenuData.STREAM_CODEC);
 
         public static final Supplier<MenuType<PackingMenu>> PACKING =
-              REGISTRAR.menuType("packing", PackingMenu::fromNetwork);
+              REGISTRAR.menuType("packing", PackingMenu::fromNetwork, HandMenuData.STREAM_CODEC);
         public static final Supplier<MenuType<PackageMenu>> PACKAGE =
-              REGISTRAR.menuType("package", PackageMenu::fromNetwork);
+              REGISTRAR.menuType("package", PackageMenu::fromNetwork, HandMenuData.STREAM_CODEC);
 
         public static final Supplier<MenuType<PaybackPackingMenu>> PAYBACK_PACKING =
-              REGISTRAR.menuType("payback_packing", PaybackPackingMenu::fromNetwork);
+              REGISTRAR.menuType("payback_packing", PaybackPackingMenu::fromNetwork, HandMenuData.STREAM_CODEC);
         public static final Supplier<MenuType<PaybackPackageMenu>> PAYBACK_PACKAGE =
-              REGISTRAR.menuType("payback_package", PaybackPackageMenu::fromNetwork);
+              REGISTRAR.menuType("payback_package", PaybackPackageMenu::fromNetwork, HandMenuData.STREAM_CODEC);
 
         public static final Supplier<MenuType<PaybackTagMenu>> PAYBACK_TAG =
-              REGISTRAR.menuType("payback_tag", PaybackTagMenu::fromNetwork);
+              REGISTRAR.menuType("payback_tag", PaybackTagMenu::fromNetwork, HandMenuData.STREAM_CODEC);
 
         static void init() {
         }
@@ -549,23 +570,23 @@ public class Envelope {
 
     public static class RecipeSerializers {
         public static final Supplier<RecipeSerializer<LetterCloningRecipe>> LETTER_CLONING = REGISTRAR.recipeSerializer(
-              "crafting_special_letter_cloning", () -> new CustomRecipe.Serializer<>(LetterCloningRecipe::new));
+              "crafting_special_letter_cloning", () -> new RecipeSerializer<>(MapCodec.unit(LetterCloningRecipe.INSTANCE), StreamCodec.unit(LetterCloningRecipe.INSTANCE)));
         public static final Supplier<RecipeSerializer<AddressTagApplicationRecipe>> ADDRESS_TAG_APPLICATION = REGISTRAR.recipeSerializer(
-              "crafting_special_address_tag_application", () -> new CustomRecipe.Serializer<>(AddressTagApplicationRecipe::new));
+              "crafting_special_address_tag_application", () -> new RecipeSerializer<>(MapCodec.unit(AddressTagApplicationRecipe.INSTANCE), StreamCodec.unit(AddressTagApplicationRecipe.INSTANCE)));
         public static final Supplier<RecipeSerializer<PaybackTagApplicationRecipe>> PAYBACK_TAG_APPLICATION = REGISTRAR.recipeSerializer(
-              "crafting_special_payback_tag_application", () -> new CustomRecipe.Serializer<>(PaybackTagApplicationRecipe::new));
+              "crafting_special_payback_tag_application", () -> new RecipeSerializer<>(MapCodec.unit(PaybackTagApplicationRecipe.INSTANCE), StreamCodec.unit(PaybackTagApplicationRecipe.INSTANCE)));
         public static final Supplier<RecipeSerializer<SealStampDyeingRecipe>> SEAL_STAMP_DYEING = REGISTRAR.recipeSerializer(
-              "crafting_special_seal_stamp_dyeing", () -> new CustomRecipe.Serializer<>(SealStampDyeingRecipe::new));
+              "crafting_special_seal_stamp_dyeing", () -> new RecipeSerializer<>(MapCodec.unit(SealStampDyeingRecipe.INSTANCE), StreamCodec.unit(SealStampDyeingRecipe.INSTANCE)));
 
         public static final Supplier<RecipeSerializer<ComponentTransferringRecipe>> COMPONENT_TRANSFERRING = REGISTRAR.recipeSerializer(
-                    "component_transferring", () -> new ComponentTransferringRecipeSerializer<>(ComponentTransferringRecipe::new));
+                    "component_transferring", () -> new RecipeSerializer<>(ComponentTransferringRecipe.MAP_CODEC, ComponentTransferringRecipe.STREAM_CODEC));
 
         public static final Supplier<RecipeSerializer<MailCraftingRecipe>> MAIL_CRAFTING = REGISTRAR.recipeSerializer(
-              "mail_crafting", () -> new MailRecipeSerializer<>(MailCraftingRecipe::new));
+              "mail_crafting", () -> new RecipeSerializer<>(MailCraftingRecipe.MAP_CODEC, MailCraftingRecipe.STREAM_CODEC));
         public static final Supplier<RecipeSerializer<MailLetterBroadcastingRecipe>> MAIL_LETTER_BROADCASTING = REGISTRAR.recipeSerializer(
-              "mail_letter_broadcasting", MailLetterBroadcastingRecipe.Serializer::new);
+              "mail_letter_broadcasting", () -> new RecipeSerializer<>(MailLetterBroadcastingRecipe.MAP_CODEC, MailLetterBroadcastingRecipe.STREAM_CODEC));
         public static final Supplier<RecipeSerializer<MailPaybackRequestCancelingRecipe>> MAIL_PAYBACK_REQUEST_CANCELING = REGISTRAR.recipeSerializer(
-              "mail_payback_request_canceling", MailPaybackRequestCancelingRecipe.Serializer::new);
+              "mail_payback_request_canceling", () -> new RecipeSerializer<>(MailPaybackRequestCancelingRecipe.MAP_CODEC, MailPaybackRequestCancelingRecipe.STREAM_CODEC));
 
         static void init() {
         }
@@ -638,13 +659,24 @@ public class Envelope {
         }
     }
 
-    public static class SoundTypes {
-        public static final SoundType PAPER = new DeferredSoundType(1, 1,
-              SoundEvents.PAPER_BREAK,
-              SoundEvents.PAPER_STEP,
-              SoundEvents.PAPER_PLACE,
-              SoundEvents.PAPER_HIT,
-              SoundEvents.PAPER_FALL);
+    /**
+     * Block sound sets are data-driven since 26.4: see data/envelope/block_sound_set.
+     */
+    public static class BlockSounds {
+        public static final ResourceKey<BlockSoundSet> PAPER =
+              ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK_SOUND_SET, resource("paper"));
+    }
+
+    /**
+     * Dispense behaviors are data-driven since 26.4: see data/envelope/dispense_behavior.
+     */
+    public static class DispenseBehaviors {
+        public static final ResourceKey<List<DispenseBehavior>> PACKAGE =
+              ResourceKey.create(net.minecraft.core.registries.Registries.DISPENSE_BEHAVIOR, resource("package"));
+
+        static void init() {
+            Registry.register(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE, resource("scoop_waste"), WasteScoopingDispenseBehavior.MAP_CODEC);
+        }
     }
 
     public static class Stats {
@@ -681,10 +713,15 @@ public class Envelope {
 
     // 1.21.11: these are DataComponentPredicate types now (ItemSubPredicate was removed); class name kept from upstream.
     public static class ItemSubPredicates {
-        public static Supplier<DataComponentPredicate.Type<ItemPackagePredicate>> PACKAGE_CONTENTS = REGISTRAR.dataComponentPredicate("package_contents",
+        public static Supplier<DataComponentPredicate.Type<ItemPackagePredicate>> PACKAGE_CONTENTS = dataComponentPredicate("package_contents",
               () -> new DataComponentPredicate.ConcreteType<>(ItemPackagePredicate.CODEC));
-        public static Supplier<DataComponentPredicate.Type<ItemOccludingBlockPredicate>> OCCLUDING_BLOCK = REGISTRAR.dataComponentPredicate("occluding_block",
+        public static Supplier<DataComponentPredicate.Type<ItemOccludingBlockPredicate>> OCCLUDING_BLOCK = dataComponentPredicate("occluding_block",
               () -> new DataComponentPredicate.ConcreteType<>(ItemOccludingBlockPredicate.CODEC));
+
+        private static <T extends DataComponentPredicate.Type<?>> Supplier<T> dataComponentPredicate(String id, Supplier<T> supplier) {
+            T type = Registry.register(BuiltInRegistries.DATA_COMPONENT_PREDICATE_TYPE, resource(id), supplier.get());
+            return () -> type;
+        }
 
         public static void init() {
         }
@@ -844,12 +881,9 @@ public class Envelope {
     }
 
     public static class ArgumentTypes {
-        public static final Supplier<ArgumentTypeInfo<AddressArgument, SingletonArgumentInfo<AddressArgument>.Template>> ADDRESS =
-              REGISTRAR.commandArgumentType("address", AddressArgument.class, SingletonArgumentInfo.contextFree(AddressArgument::all));
-        public static final Supplier<ArgumentTypeInfo<SealLockArgument, SingletonArgumentInfo<SealLockArgument>.Template>> SEAL_LOCK =
-              REGISTRAR.commandArgumentType("seal_lock", SealLockArgument.class, SingletonArgumentInfo.contextFree(SealLockArgument::new));
-
         public static void init() {
+            Registry.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE, resource("address"), AddressArgument.TYPE);
+            Registry.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE, resource("seal_lock"), SealLockArgument.TYPE);
         }
     }
 

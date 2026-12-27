@@ -1,8 +1,9 @@
 package io.github.mortuusars.envelope.world.block;
 
+import net.minecraft.core.HolderGetter;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Envelope;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -133,7 +134,7 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public @NotNull CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

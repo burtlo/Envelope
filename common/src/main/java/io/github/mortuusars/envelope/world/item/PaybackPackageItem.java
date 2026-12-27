@@ -1,11 +1,12 @@
 package io.github.mortuusars.envelope.world.item;
 
+import io.github.mortuusars.envelope.world.inventory.HandMenuData;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.world.inventory.PaybackPackageMenu;
 import io.github.mortuusars.envelope.world.item.component.PaybackSubject;
-import io.github.mortuusars.envelope.lib.mortaar.util.GameTime;
+import io.github.mortuusars.mortaar.util.GameTime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -79,7 +80,7 @@ public class PaybackPackageItem extends Item {
             stack.set(Envelope.DataComponents.OPEN, Unit.INSTANCE);
             SimpleMenuProvider menuProvider = new SimpleMenuProvider(
                   (id, inventory, pl) -> new PaybackPackageMenu(id, inventory, hand), stack.getHoverName());
-            Platform.openMenu(serverPlayer, menuProvider, buffer -> buffer.writeEnum(hand));
+            Platform.openMenu(serverPlayer, menuProvider, new HandMenuData(hand));
         }
 
         player.level().playSound(player, player, Envelope.SoundEvents.PAPER_TEAR.get(), SoundSource.PLAYERS, 0.6f, 0.95f);

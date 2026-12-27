@@ -1,17 +1,18 @@
 package io.github.mortuusars.envelope.world.entity;
 
+import net.minecraft.core.registries.codec.RegistryCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.util.Time;
+import io.github.mortuusars.mortaar.util.Time;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryFileCodec;
+import net.minecraft.core.registries.codec.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -47,7 +48,7 @@ public record PigeonVariant(Identifier texture, HolderSet<Biome> biomes, Spawnin
 
     public static final Codec<PigeonVariant> DIRECT_CODEC = RecordCodecBuilder.create(i -> i.group(
           Identifier.CODEC.fieldOf("texture").forGetter(PigeonVariant::texture),
-          RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("spawn_biomes", HolderSet.empty()).forGetter(PigeonVariant::biomes),
+          RegistryCodecs.holderSet(Registries.BIOME).optionalFieldOf("spawn_biomes", HolderSet.empty()).forGetter(PigeonVariant::biomes),
           SpawningWeights.CODEC.optionalFieldOf("spawn_weights", SpawningWeights.DEFAULT).forGetter(PigeonVariant::weights),
           Codec.BOOL.optionalFieldOf("inheritable", true).forGetter(PigeonVariant::inheritable)
     ).apply(i, PigeonVariant::new));
@@ -61,7 +62,7 @@ public record PigeonVariant(Identifier texture, HolderSet<Biome> biomes, Spawnin
     );
 
     public static final Codec<Holder<PigeonVariant>> CODEC =
-          RegistryFileCodec.create(Envelope.Registries.PIGEON_VARIANT, DIRECT_CODEC);
+          RegistryFileCodec.create(Envelope.Registries.PIGEON_VARIANT, DIRECT_CODEC, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<PigeonVariant>> STREAM_CODEC =
           ByteBufCodecs.holder(Envelope.Registries.PIGEON_VARIANT, DIRECT_STREAM_CODEC);

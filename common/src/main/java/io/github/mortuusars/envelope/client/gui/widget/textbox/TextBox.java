@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.client.gui.widget.textbox;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.display.FormattedStringDisplayCache;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.display.FormattingToolbar;
@@ -8,10 +9,10 @@ import io.github.mortuusars.envelope.client.gui.widget.textbox.display.Line;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.text.FormattedString;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.text.FormattedStringEditor;
 import io.github.mortuusars.envelope.client.gui.widget.textbox.text.Formatting;
-import io.github.mortuusars.envelope.lib.mortaar.util.Pos2i;
+import io.github.mortuusars.mortaar.util.Pos2i;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -19,7 +20,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -235,12 +235,15 @@ public class TextBox extends AbstractWidget {
     // -- Render
 
     @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
+        float partialTick = guiGraphics.partialTicks();
         FormattedStringDisplayCache displayCache = getDisplayCache();
 
         if (getHint() != null && !isFocused() && getEditor().getText().toString().isBlank()) {
             int x = getX() + getHorizontalAlignment().align(getWidth(), font.width(getHint()));
-            guiGraphics.drawString(font, getHint(), x, getY(), getHintColor(), false);
+            guiGraphics.text(font, getHint(), x, getY(), getHintColor(), false);
         }
 
         if (getAutocompleteSuggestion() != null && isFocused()) {
@@ -248,7 +251,7 @@ public class TextBox extends AbstractWidget {
             x += font.width(getEditor().getText().toString());
 
             String string = getAutocompleteSuggestion().toString().substring(Math.max(0, getEditor().length()));
-            guiGraphics.drawString(font, string, x, getY(), getAutocompleteSuggestionColor(), false);
+            guiGraphics.text(font, string, x, getY(), getAutocompleteSuggestionColor(), false);
         }
 
         renderLines(guiGraphics, mouseX, mouseY, partialTick, displayCache.getLines(), getCurrentFontColor());
@@ -256,8 +259,7 @@ public class TextBox extends AbstractWidget {
         int cursorColor = getCurrentFontColor();
         Formatting currentFormatting = getEditor().getFormattingAtCursor();
         if (currentFormatting.color() != null) {
-            //noinspection DataFlowIssue
-            cursorColor = currentFormatting.color().asChatFormatting().getColor() | 0xFF000000;
+            cursorColor = currentFormatting.color().getRgb() | 0xFF000000;
         }
 
         renderCursor(guiGraphics, mouseX, mouseY, partialTick, getEditor(), displayCache.getCursor(), cursorColor);
@@ -268,27 +270,27 @@ public class TextBox extends AbstractWidget {
         }
     }
 
-    public void renderLines(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, List<Line> lines, int color) {
+    public void renderLines(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, List<Line> lines, int color) {
         for (Line line : lines) {
-            guiGraphics.drawString(font, line.renderedString(), getX() + line.x(), getY() + line.y(), color, false);
+            guiGraphics.text(font, line.renderedString(), getX() + line.x(), getY() + line.y(), color, false);
         }
     }
 
-    public void renderSelection(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, List<Rect2i> selection, int color) {
+    public void renderSelection(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, List<Rect2i> selection, int color) {
         for (Rect2i rect : selection) {
             int x0 = getX() + rect.getX();
             int y0 = getY() + rect.getY();
             int x1 = x0 + rect.getWidth();
             int y1 = y0 + rect.getHeight();
             // 1.21.11: RenderType.guiTextHighlight() (color logic OR_REVERSE: result = color | ~background) is gone.
-            // Vanilla's GuiGraphics#textHighlight gets the same look in two steps: invert what is there, then add
+            // Vanilla's GuiGraphicsExtractor#textHighlight gets the same look in two steps: invert what is there, then add
             // the color. Done by hand here because that method hard-codes the color.
-            guiGraphics.fill(RenderPipelines.GUI_INVERT, x0, y0, x1, y1, -1);
-            guiGraphics.fill(RenderPipelines.GUI_TEXT_HIGHLIGHT, x0, y0, x1, y1, color);
+            guiGraphics.fill(GuiPipeline.INVERT, x0, y0, x1, y1, -1);
+            guiGraphics.fill(GuiPipeline.TEXT_HIGHLIGHT, x0, y0, x1, y1, color);
         }
     }
 
-    public void renderCursor(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, FormattedStringEditor editor, Pos2i cursor, int color) {
+    public void renderCursor(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, FormattedStringEditor editor, Pos2i cursor, int color) {
         if (!isFocused()) return;
         if (editor.isSelecting()) return;
         if (System.currentTimeMillis() - lastActionTime > 200 && (System.currentTimeMillis() - lastActionTime) % 600 > 300) // Blinking
@@ -299,10 +301,10 @@ public class TextBox extends AbstractWidget {
             if (cursor.y + font.lineHeight > getHeight()) {
                 int x = line.x() + line.width();
                 int y = line.y();
-                guiGraphics.drawString(getFont(), "<", getX() + x, getY() + y,
+                guiGraphics.text(getFont(), "<", getX() + x, getY() + y,
                         color, false);
             } else {
-                guiGraphics.drawString(getFont(), "_", getX() + cursor.x, getY() + cursor.y,
+                guiGraphics.text(getFont(), "_", getX() + cursor.x, getY() + cursor.y,
                         color, false);
             }
         } else {
@@ -333,7 +335,7 @@ public class TextBox extends AbstractWidget {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int keyCode = event.key();
-        int scanCode = event.scancode();
+        int scanCode = event.keycode();
         int modifiers = event.modifiers();
         if (!isFocused() || !isActive() || !visible) return false;
 

@@ -2,7 +2,7 @@ package io.github.mortuusars.envelope.client.gui.screen;
 
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.util.Colors;
 import io.github.mortuusars.envelope.util.EnvelopeSymbols;
 import io.github.mortuusars.envelope.util.validation.CachedValidator;
@@ -11,7 +11,7 @@ import io.github.mortuusars.envelope.world.mail.address.BlockAddressValidation;
 import io.github.mortuusars.envelope.world.mail.address.AllAddresses;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public abstract class AbstractMailboxAddressScreen extends AddressTagScreen {
     protected final LocalPlayer player;
@@ -120,24 +120,26 @@ public abstract class AbstractMailboxAddressScreen extends AddressTagScreen {
     // -- Render
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         if (!stillValid()) {
             close();
         }
 
         updateConfirmButton();
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
         renderExperienceCost(guiGraphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderAddressIcon(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderAddressIcon(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         int color = canConfirm() ? 0xFFFFFFFF : 0xAAFFFFFF;
-        guiGraphics.drawString(font, EnvelopeSymbols.ADDRESS_BLOCK, leftPos + 17, topPos + 21, color, true);
+        guiGraphics.text(font, EnvelopeSymbols.ADDRESS_BLOCK, leftPos + 17, topPos + 21, color, true);
     }
 
-    protected void renderExperienceCost(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void renderExperienceCost(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (isCurrentIdSameAsExistingAddress() || player.isCreative()) return;
 
         int cost = Config.Server.MAILBOX_ADDRESS_EXPERIENCE_LEVELS_COST.get();
@@ -149,7 +151,7 @@ public abstract class AbstractMailboxAddressScreen extends AddressTagScreen {
         int x = 159;
         int y = 4;
 
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, leftPos + x, topPos + y, 11, 11);
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, sprite, leftPos + x, topPos + y, 11, 11);
 
         // Below is rendering of a xp level number with outline
         // Mojang did this with texture, but in our case it needs to be dynamic (because it's configurable)
@@ -161,14 +163,14 @@ public abstract class AbstractMailboxAddressScreen extends AddressTagScreen {
         x += 7;
         y += 2;
 
-        guiGraphics.drawString(font, text, leftPos + x, topPos + y - 1, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x + 1, topPos + y - 1, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x + 1, topPos + y, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x + 1, topPos + y + 1, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x, topPos + y + 1, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x - 1, topPos + y + 1, outlineColor, false);
-        guiGraphics.drawString(font, text, leftPos + x - 1, topPos + y, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x, topPos + y - 1, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x + 1, topPos + y - 1, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x + 1, topPos + y, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x + 1, topPos + y + 1, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x, topPos + y + 1, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x - 1, topPos + y + 1, outlineColor, false);
+        guiGraphics.text(font, text, leftPos + x - 1, topPos + y, outlineColor, false);
 
-        guiGraphics.drawString(font, text, leftPos + x, topPos + y, centerColor, false);
+        guiGraphics.text(font, text, leftPos + x, topPos + y, centerColor, false);
     }
 }

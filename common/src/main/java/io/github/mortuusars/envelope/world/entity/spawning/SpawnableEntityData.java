@@ -1,5 +1,8 @@
 package io.github.mortuusars.envelope.world.entity.spawning;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import com.google.common.base.Preconditions;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -63,7 +66,7 @@ public record SpawnableEntityData(CustomData data) {
 
     public @Nullable Entity createEntity(ServerLevel level) {
         // 1.21.11 signature, as BeehiveBlockEntity.Occupant#createEntity
-        @Nullable Entity entity = EntityType.loadEntityRecursive(data.copyTag(), level, EntitySpawnReason.LOAD, EntityProcessor.NOP);
+        @Nullable Entity entity = EntityType.loadEntityRecursive(data.copyTag(), level, new EntitySpawnRequest(EntitySpawnReason.LOAD, false), EntityProcessor.NOP);
         if (entity == null) {
             LOGGER.error("Failed to create spawnable entity. Tag: {}", data);
         }
@@ -72,6 +75,6 @@ public record SpawnableEntityData(CustomData data) {
 
     public Optional<EntityType<?>> getEntityType() {
         // 1.21.11: EntityType#by(CompoundTag) now takes a ValueInput; reading the id directly is equivalent.
-        return data.copyTag().getString("id").flatMap(EntityType::byString);
+        return data.copyTag().getString("id").map(Identifier::tryParse).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
     }
 }

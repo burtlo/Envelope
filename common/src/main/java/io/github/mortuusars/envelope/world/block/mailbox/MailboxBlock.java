@@ -1,6 +1,6 @@
 package io.github.mortuusars.envelope.world.block.mailbox;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.component.SwingAnimation;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.Position;
@@ -54,8 +54,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 public class MailboxBlock extends BaseEntityBlock {
-    public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
-
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
@@ -93,11 +91,6 @@ public class MailboxBlock extends BaseEntityBlock {
               .setValue(HANGING, false)
               .setValue(OPEN, false)
               .setValue(HAS_MAIL, false));
-    }
-
-    @Override
-    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -184,8 +177,8 @@ public class MailboxBlock extends BaseEntityBlock {
     @Override
     protected @NotNull InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!MailService.operatesIn(level)) {
-            player.displayClientMessage(Component.translatable("gui.envelope.mail_service.invalid_dimension")
-                  .withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable("gui.envelope.mail_service.invalid_dimension")
+                  .withStyle(ChatFormatting.RED));
             return InteractionResult.SUCCESS;
         }
 
@@ -254,7 +247,7 @@ public class MailboxBlock extends BaseEntityBlock {
                       && blockEntity.tryStartDelivery(pigeon)) {
                     if (level.isDarkOutside() || level.isRaining() || level.isThundering()) {
                         serverLevel.playSound(null, pos, Envelope.SoundEvents.UI_ERROR.get(), SoundSource.BLOCKS, 1, 1);
-                        player.displayClientMessage(Component.translatable("gui.envelope.mailbox.pigeon_wrong_time").withStyle(ChatFormatting.RED), true);
+                        player.sendOverlayMessage(Component.translatable("gui.envelope.mailbox.pigeon_wrong_time").withStyle(ChatFormatting.RED));
                         return InteractionResult.SUCCESS;
                     }
 
@@ -285,19 +278,19 @@ public class MailboxBlock extends BaseEntityBlock {
 
             if (!blockEntity.isAvailableForPickup()) {
                 serverLevel.playSound(null, pos, Envelope.SoundEvents.UI_ERROR.get(), SoundSource.BLOCKS, 1, 1);
-                player.displayClientMessage(Component.translatable("gui.envelope.mailbox.no_mail_or_food").withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("gui.envelope.mailbox.no_mail_or_food").withStyle(ChatFormatting.RED));
                 return InteractionResult.SUCCESS;
             }
 
             if (blockEntity.getBatFoodItem().isEmpty()) {
                 serverLevel.playSound(null, pos, Envelope.SoundEvents.UI_ERROR.get(), SoundSource.BLOCKS, 1, 1);
-                player.displayClientMessage(Component.translatable("gui.envelope.mailbox.bat_wrong_food").withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("gui.envelope.mailbox.bat_wrong_food").withStyle(ChatFormatting.RED));
                 return InteractionResult.SUCCESS;
             }
 
             if (level.isBrightOutside() || level.isRaining() || level.isThundering()) {
                 serverLevel.playSound(null, pos, Envelope.SoundEvents.UI_ERROR.get(), SoundSource.BLOCKS, 1, 1);
-                player.displayClientMessage(Component.translatable("gui.envelope.mailbox.bat_wrong_time").withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("gui.envelope.mailbox.bat_wrong_time").withStyle(ChatFormatting.RED));
                 return InteractionResult.SUCCESS;
             }
 
@@ -311,7 +304,7 @@ public class MailboxBlock extends BaseEntityBlock {
                 }
             } else {
                 serverLevel.playSound(null, pos, Envelope.SoundEvents.UI_ERROR.get(), SoundSource.BLOCKS, 1, 1);
-                player.displayClientMessage(Component.translatable("gui.envelope.mailbox.bat_spawn_failed").withStyle(ChatFormatting.RED), true);
+                player.sendOverlayMessage(Component.translatable("gui.envelope.mailbox.bat_spawn_failed").withStyle(ChatFormatting.RED));
             }
 
             return InteractionResult.SUCCESS;
@@ -328,8 +321,8 @@ public class MailboxBlock extends BaseEntityBlock {
         }
 
         if (!MailService.operatesIn(level)) {
-            player.displayClientMessage(Component.translatable("gui.envelope.mail_service.invalid_dimension")
-                  .withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable("gui.envelope.mail_service.invalid_dimension")
+                  .withStyle(ChatFormatting.RED));
             return InteractionResult.SUCCESS.withoutItem();
         }
 
@@ -363,14 +356,14 @@ public class MailboxBlock extends BaseEntityBlock {
               .ifPresentOrElse(
                     id -> {
                         applyAddress(player, blockEntity, new BlockAddress(id), stack);
-                        player.swing(hand, true);
+                        player.swing(hand, SwingAnimation.DEFAULT, true);
 
                         if (!player.isCreative()) {
                             stack.shrink(1);
                         }
                     },
                     error -> {
-                        player.displayClientMessage(error.getTranslation(), true);
+                        player.sendOverlayMessage(error.getTranslation());
                         player.playSound(Envelope.SoundEvents.UI_ERROR.get(), 0.75f, 1f);
                     });
     }
@@ -393,7 +386,10 @@ public class MailboxBlock extends BaseEntityBlock {
               .test(addressId)
               .ifPresentOrElse(
                     id -> {
-                        blockItem.place(context);
+                        if (!blockItem.place(context).consumesAction()) {
+                            player.playSound(Envelope.SoundEvents.UI_ERROR.get(), 0.75f, 1f);
+                            return;
+                        }
 
                         if (!(level.getBlockEntity(pos) instanceof MailboxBlockEntity blockEntity)) {
                             player.playSound(Envelope.SoundEvents.UI_ERROR.get(), 0.75f, 1f);
@@ -403,10 +399,10 @@ public class MailboxBlock extends BaseEntityBlock {
 
                         blockEntity.getBlockState().getBlock().setPlacedBy(level, pos, blockEntity.getBlockState(), player, stack);
                         applyAddress(player, blockEntity, new BlockAddress(id), stack);
-                        player.swing(hand, true);
+                        player.swing(hand, SwingAnimation.DEFAULT, true);
                     },
                     error -> {
-                        player.displayClientMessage(error.getTranslation(), true);
+                        player.sendOverlayMessage(error.getTranslation());
                         player.playSound(Envelope.SoundEvents.UI_ERROR.get(), 0.75f, 1f);
                     });
     }

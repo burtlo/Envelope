@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.inventory;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.inventory.slot.GhostSlot;
@@ -11,7 +12,6 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.CrashReportDetail;
 import net.minecraft.ReportedException;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -62,8 +62,8 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
         this(Envelope.MenuTypes.PAYBACK_TAG.get(), containerId, playerInventory, hand);
     }
 
-    public static PaybackTagMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        return new PaybackTagMenu(id, inventory, buffer.readEnum(InteractionHand.class));
+    public static PaybackTagMenu fromNetwork(int id, Inventory inventory, HandMenuData data) {
+        return new PaybackTagMenu(id, inventory, data.hand());
     }
 
     public ItemStack getTargetPreview() {
@@ -81,7 +81,15 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
 
     @Override
     protected Container createContainer() {
-        SimpleContainer container = new SimpleContainer(PaybackRequest.SLOTS);
+        SimpleContainer container = new SimpleContainer(PaybackRequest.SLOTS) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                if (getContainer() == this && getPlayer().level().isClientSide()) {
+                    updateTargetPreview();
+                }
+            }
+        };
 
         if (getItemInHand().get(Envelope.DataComponents.PAYBACK_TAG_CONTENTS) instanceof PaybackRequest request) {
             for (int slot = 0; slot < container.getContainerSize(); slot++) {
@@ -91,12 +99,6 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
                 }
             }
         }
-
-        container.addListener(c -> {
-            if (getPlayer().level().isClientSide()) {
-                updateTargetPreview();
-            }
-        });
 
         return container;
     }
@@ -160,7 +162,7 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
             player.level().playSound(player, player, Envelope.SoundEvents.UI_WRITE.get(), SoundSource.PLAYERS,
                   0.35f, player.level().getRandom().nextFloat() * 0.3f + 0.85f);
             player.setItemInHand(getHand(), getItemInHand());
-            player.swing(getHand());
+            player.swing(getHand(), SwingAnimation.DEFAULT, false);
             return true;
         }
 
@@ -185,7 +187,7 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
             }
 
             if (slots.get(slotIndex) instanceof GhostSlot slot) {
-                slot.setCount(Mth.clamp(slot.getItem().getCount() + change, 1, slot.getItem().getMaxStackSize()));
+                slot.setCount(Math.clamp(slot.getItem().getCount() + change, 1, slot.getItem().getMaxStackSize()));
             }
 
             return true;
@@ -195,7 +197,7 @@ public class PaybackTagMenu extends AbstractInHandContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         try {
             if (slotId >= 0 && slotId < slots.size() && slots.get(slotId) instanceof GhostSlot paybackSlot) {
                 if (getCarried().isEmpty() || !paybackSlot.canContain(getCarried())) {

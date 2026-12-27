@@ -1,6 +1,5 @@
 package io.github.mortuusars.envelope.world.block;
 
-import com.mojang.serialization.MapCodec;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.block.occupiable.Occupiable;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
@@ -52,8 +51,6 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.util.RandomSource;
 
 public class PigeonholeBlock extends BaseEntityBlock {
-    public static final MapCodec<PigeonholeBlock> CODEC = simpleCodec(PigeonholeBlock::new);
-
     public static final int MAX_WASTE_LEVEL = 5;
 
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
@@ -64,11 +61,6 @@ public class PigeonholeBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any()
               .setValue(FACING, Direction.NORTH)
               .setValue(WASTE_LEVEL, 0));
-    }
-
-    @Override
-    protected @NotNull MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -122,7 +114,7 @@ public class PigeonholeBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
         if (blockEntity instanceof PigeonholeBlockEntity be) {
             if (!EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_BEE_SPAWNS_WHEN_MINING)) {
@@ -232,14 +224,14 @@ public class PigeonholeBlock extends BaseEntityBlock {
                 int k = facing.getStepZ();
                 double d = 0.2;
                 double e = 0.2;
-                double f = (double)pos.getX() + (double)0.5F + (i == 0 ? Mth.nextDouble(level.random, -0.25F, 0.25F) : (double)i * ((double)0.5F + d));
-                double g = (double)pos.getY() + (double)0.5F + (j == 0 ? Mth.nextDouble(level.random, -0.25F, 0.25F) : (double)j * ((double)0.5F + e)) - e;
-                double h = (double)pos.getZ() + (double)0.5F + (k == 0 ? Mth.nextDouble(level.random, -0.25F, 0.25F) : (double)k * ((double)0.5F + d));
+                double f = (double)pos.getX() + (double)0.5F + (i == 0 ? Mth.nextDouble(level.getRandom(), -0.25F, 0.25F) : (double)i * ((double)0.5F + d));
+                double g = (double)pos.getY() + (double)0.5F + (j == 0 ? Mth.nextDouble(level.getRandom(), -0.25F, 0.25F) : (double)j * ((double)0.5F + e)) - e;
+                double h = (double)pos.getZ() + (double)0.5F + (k == 0 ? Mth.nextDouble(level.getRandom(), -0.25F, 0.25F) : (double)k * ((double)0.5F + d));
                 serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIORITE.defaultBlockState()), f, g, h, 6, 0.1, 0.1, 0.1, 0);
             }
 
             level.playSound(player, pos, Envelope.SoundEvents.PIGEONHOLE_SCOOP.get(), SoundSource.BLOCKS,
-                  1.0F, level.random.nextFloat() * 0.2f + 0.95f);
+                  1.0F, level.getRandom().nextFloat() * 0.2f + 0.95f);
 
             return InteractionResult.SUCCESS;
         }

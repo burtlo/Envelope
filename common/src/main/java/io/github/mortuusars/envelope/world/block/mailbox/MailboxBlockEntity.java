@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.block.mailbox;
 
+import net.minecraft.core.HolderGetter;
 import com.google.common.base.Preconditions;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Config;
@@ -15,7 +16,7 @@ import io.github.mortuusars.envelope.world.mail.address.SimpleBlockAddressGenera
 import io.github.mortuusars.envelope.world.mail.MailService;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
 import io.github.mortuusars.envelope.world.mail.delivery.PhysicalCourier;
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
+import io.github.mortuusars.mortaar.Platform;
 import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -263,11 +264,7 @@ public class MailboxBlockEntity extends BaseContainerBlockEntity implements Inbo
                 setOwner(player.getUUID());
             }
 
-            Platform.openMenu(serverPlayer, this, buffer -> {
-                buffer.writeBlockPos(getBlockPos());
-                BlockAddress.STREAM_CODEC.encode(buffer, getAddress());
-                ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(buffer, getAllMail());
-            });
+            Platform.openMenu(serverPlayer, this, new MailboxMenu.MenuData(getBlockPos(), getAddress(), getAllMail()));
             playSound(Envelope.SoundEvents.MAILBOX_OPEN.get(), 0.6f, 1.1f);
         }
     }
@@ -528,7 +525,7 @@ public class MailboxBlockEntity extends BaseContainerBlockEntity implements Inbo
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public @NotNull CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

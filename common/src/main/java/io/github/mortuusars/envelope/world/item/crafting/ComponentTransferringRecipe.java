@@ -1,8 +1,12 @@
 package io.github.mortuusars.envelope.world.item.crafting;
 
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStackTemplate;
 import io.github.mortuusars.envelope.Envelope;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
@@ -12,15 +16,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ComponentTransferringRecipe extends CustomRecipe {
-    private final Ingredient sourceIngredient;
-    private final NonNullList<Ingredient> ingredients;
-    private final ItemStack result;
+    public static final int MAX_INGREDIENTS = 8;
 
-    public ComponentTransferringRecipe(CraftingBookCategory category, Ingredient sourceIngredient, NonNullList<Ingredient> ingredients, ItemStack result) {
-        super(category);
+    public static final MapCodec<ComponentTransferringRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+          CraftingBookCategory.CODEC.optionalFieldOf("category", CraftingBookCategory.MISC).forGetter(ComponentTransferringRecipe::category),
+          Ingredient.CODEC.fieldOf("source").forGetter(ComponentTransferringRecipe::getSourceIngredient),
+          Ingredient.CODEC.listOf(1, MAX_INGREDIENTS).fieldOf("ingredients").forGetter(ComponentTransferringRecipe::getIngredients),
+          ItemStackTemplate.CODEC.fieldOf("result").forGetter(ComponentTransferringRecipe::getResult)
+    ).apply(i, ComponentTransferringRecipe::new));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, ComponentTransferringRecipe> STREAM_CODEC = StreamCodec.composite(
+          CraftingBookCategory.STREAM_CODEC, ComponentTransferringRecipe::category,
+          Ingredient.CONTENTS_STREAM_CODEC, ComponentTransferringRecipe::getSourceIngredient,
+          Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), ComponentTransferringRecipe::getIngredients,
+          ItemStackTemplate.STREAM_CODEC, ComponentTransferringRecipe::getResult,
+          ComponentTransferringRecipe::new
+    );
+
+    private final CraftingBookCategory category;
+    private final Ingredient sourceIngredient;
+    private final List<Ingredient> ingredients;
+    private final ItemStackTemplate result;
+
+    public ComponentTransferringRecipe(CraftingBookCategory category, Ingredient sourceIngredient, List<Ingredient> ingredients, ItemStackTemplate result) {
+        this.category = category;
         this.sourceIngredient = sourceIngredient;
         this.ingredients = ingredients;
         this.result = result;
+    }
+
+    @Override
+    public @NotNull CraftingBookCategory category() {
+        return category;
     }
 
     @Override
@@ -32,16 +59,11 @@ public class ComponentTransferringRecipe extends CustomRecipe {
         return sourceIngredient;
     }
 
-    // 1.21.11: getIngredients/getResultItem are no longer Recipe methods; kept for the serializer and JEI.
-    public @NotNull NonNullList<Ingredient> getIngredients() {
+    public @NotNull List<Ingredient> getIngredients() {
         return ingredients;
     }
 
-    public @NotNull ItemStack getResultItem(HolderLookup.Provider registries) {
-        return getResult();
-    }
-
-    public @NotNull ItemStack getResult() {
+    public @NotNull ItemStackTemplate getResult() {
         return result;
     }
 
@@ -77,16 +99,16 @@ public class ComponentTransferringRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public @NotNull ItemStack assemble(CraftingInput input) {
         for (int index = 0; index < input.size(); index++) {
             ItemStack itemStack = input.getItem(index);
 
             if (getSourceIngredient().test(itemStack)) {
-                return transferComponents(itemStack, getResultItem(registries).copy());
+                return transferComponents(itemStack, result.create());
             }
         }
 
-        return getResultItem(registries);
+        return result.create();
     }
 
     public @NotNull ItemStack transferComponents(ItemStack transferIngredientStack, ItemStack recipeResultStack) {

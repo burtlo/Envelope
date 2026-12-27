@@ -38,8 +38,8 @@ public class BatBackpackLayer extends RenderLayer<CourierBatRenderState, Courier
         ModelPart body = batModel.root().getChild("body");
         body.translateAndRotate(poseStack);
 
-        submitNodeCollector.submitModel(model, Unit.INSTANCE, poseStack, RenderTypes.entityCutoutNoCull(BatBackpackModel.TEXTURE),
-              packedLight, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+        submitNodeCollector.submitModel(model, Unit.INSTANCE, poseStack, RenderTypes.entityCutout(BatBackpackModel.TEXTURE),
+              packedLight, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
 
         poseStack.popPose();
     }

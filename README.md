@@ -1,10 +1,10 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/mortuusars/resources/main/media/envelope/main.png" width="225">
   <br>
-  <img src="https://img.shields.io/badge/Fabric-1.21.11-dbd0b4" alt="Fabric 1.21.11">
+  <img src="https://img.shields.io/badge/Fabric-26.4-dbd0b4" alt="Fabric 26.4">
 </div>
 
-# Envelope — Fabric 1.21.11 Port
+# Envelope — Fabric 26.4 Port
 
 > A classy mailing system for Minecraft: letters, packages, mailboxes and pigeon couriers.
 
@@ -14,7 +14,7 @@
 
 ![A pigeon perched on a mailbox](docs/pigeon-on-mailbox.webp)
 
-An unofficial **Fabric / Minecraft 1.21.11** port of
+An unofficial **Fabric / Minecraft 26.4** port of
 [mortuusars/Envelope](https://github.com/mortuusars/Envelope), distributed under the
 original GPLv3 license.
 
@@ -28,11 +28,14 @@ original GPLv3 license.
 
 This is a fork of the original [Envelope](https://github.com/mortuusars/Envelope) by
 **mortuusars**. Upstream 0.8.2 targets Minecraft 1.21.1 on NeoForge and Fabric through an
-Architectury multi-loader setup; this fork is a **single-target Fabric 1.21.11 build** — a
+Architectury multi-loader setup; this fork is a **single-target Fabric 26.4 build** — a
 faithful port, not a behavioral rewrite.
 
 This port is not affiliated with or supported by the original author. Please report issues
 with this port here, not upstream.
+
+The port was first made for Minecraft 1.21.11 by [Truhf0414](https://github.com/Truhf0414/Envelope-Fabric-1.21.11); this
+branch carries that work on to Minecraft 26.4.
 
 For the relationship to upstream, intentional deviations, and known limitations, see
 [`PORTING.md`](PORTING.md).
@@ -58,19 +61,18 @@ Full documentation lives in the upstream wiki sources:
 
 | | |
 |---|---|
-| Minecraft | `1.21.11` |
-| Fabric Loader | `0.19.2` (the version this port is built and tested with) |
-| Java | `21` |
+| Minecraft | `26.4` |
+| Fabric Loader | `0.20.1` (the version this port is built and tested with) |
+| Java | `25` |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | required |
-| [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) | required (`21.11.0` or newer) |
-| [JEI](https://modrinth.com/mod/jei) | optional — shows the mail recipes |
+| [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) | required (`26.4.2` or newer) |
 
 The mod runs on both client and server. For multiplayer, install it (and its dependencies)
 on the server as well as every client.
 
 ### Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 1.21.11.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.4.
 2. Drop the following into your `mods/` folder:
    - this mod's jar (from [Releases](../../releases) or built from source)
    - [Fabric API](https://modrinth.com/mod/fabric-api)
@@ -95,7 +97,7 @@ The built jar is produced under `build/libs/`.
   [Modrinth](https://modrinth.com/mod/envelope)
 - **Bundled library:** [Mortaar](https://github.com/mortuusars/Mortaar) by mortuusars — MIT
   (see `mortaar/LICENSE.md`)
-- **This fork:** Fabric 1.21.11 port, with an added Traditional Chinese (`zh_tw`) translation
+- **This fork:** Fabric 26.4 port, with an added Traditional Chinese (`zh_tw`) translation
   — GPLv3 (see [`LICENSE.md`](LICENSE.md))
 - **Porting notes:** [`PORTING.md`](PORTING.md)
 
@@ -107,7 +109,7 @@ The built jar is produced under `build/libs/`.
 
 本專案是 **mortuusars** 所作 [Envelope](https://github.com/mortuusars/Envelope) 的 fork。
 上游 0.8.2 透過 Architectury 多 loader 設定，同時支援 Minecraft 1.21.1 的 NeoForge 與 Fabric；
-本 fork 則是**單一的 Fabric 1.21.11 目標**——忠實的移植，而非行為上的重寫。
+本 fork 則是**單一的 Fabric 26.4 目標**——忠實的移植，而非行為上的重寫。
 
 本移植版與原作者無關，原作者也不提供支援。這個版本的問題請回報到這裡，不要回報給上游。
 
@@ -130,18 +132,17 @@ The built jar is produced under `build/libs/`.
 
 | | |
 |---|---|
-| Minecraft | `1.21.11` |
-| Fabric Loader | `0.19.2`（本移植建置與測試所用的版本） |
-| Java | `21` |
+| Minecraft | `26.4` |
+| Fabric Loader | `0.20.1`（本移植建置與測試所用的版本） |
+| Java | `25` |
 | [Fabric API](https://modrinth.com/mod/fabric-api) | 必需 |
-| [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) | 必需（`21.11.0` 以上） |
-| [JEI](https://modrinth.com/mod/jei) | 選用——顯示郵寄配方 |
+| [Forge Config API Port](https://modrinth.com/mod/forge-config-api-port) | 必需（`26.4.2` 以上） |
 
 本 mod 在 client 與 server 端都會運行。多人遊玩時，server 與每個 client 都要安裝本 mod（及其依賴）。
 
 ### 安裝
 
-1. 為 Minecraft 1.21.11 安裝 [Fabric Loader](https://fabricmc.net/use/installer/)。
+1. 為 Minecraft 26.4 安裝 [Fabric Loader](https://fabricmc.net/use/installer/)。
 2. 把以下檔案放進你的 `mods/` 資料夾：
    - 本 mod 的 jar（從 [Releases](../../releases) 下載、或自行 build）
    - [Fabric API](https://modrinth.com/mod/fabric-api)
@@ -165,5 +166,5 @@ The built jar is produced under `build/libs/`.
   [CurseForge](https://curseforge.com/minecraft/mc-mods/envelope) ·
   [Modrinth](https://modrinth.com/mod/envelope)
 - **內嵌函式庫：** [Mortaar](https://github.com/mortuusars/Mortaar) by mortuusars — MIT（見 `mortaar/LICENSE.md`）
-- **本 fork：** Fabric 1.21.11 移植，並新增繁體中文（`zh_tw`）翻譯 — GPLv3（見 [`LICENSE.md`](LICENSE.md)）
+- **本 fork：** Fabric 26.4 移植，並新增繁體中文（`zh_tw`）翻譯 — GPLv3（見 [`LICENSE.md`](LICENSE.md)）
 - **移植說明：** [`PORTING.md`](PORTING.md)

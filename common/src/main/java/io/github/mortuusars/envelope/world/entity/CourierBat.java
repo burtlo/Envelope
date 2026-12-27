@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.entity;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
@@ -11,7 +12,7 @@ import io.github.mortuusars.envelope.world.mail.delivery.CourierOrigin;
 import io.github.mortuusars.envelope.world.mail.delivery.CourierProperties;
 import io.github.mortuusars.envelope.world.mail.delivery.Delivery;
 import io.github.mortuusars.envelope.world.mail.delivery.PhysicalCourier;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.Bugger;
+import io.github.mortuusars.mortaar.bugger.Bugger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,7 +34,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,7 +51,7 @@ import java.util.Optional;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public class CourierBat extends PathfinderMob implements FlyingAnimal, PhysicalCourier {
+public class CourierBat extends PathfinderMob implements PhysicalCourier {
     public static final List<String> IGNORED_TAGS = Arrays.asList(
           "Air",
           "ArmorDropChances",
@@ -170,7 +170,7 @@ public class CourierBat extends PathfinderMob implements FlyingAnimal, PhysicalC
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {
 
     }
 
@@ -213,11 +213,14 @@ public class CourierBat extends PathfinderMob implements FlyingAnimal, PhysicalC
     }
 
     /**
-     * Implementing FlyingAnimal makes significant difference, as some movement code (in LivingEntity) executes differently if entity is one.
-     * Without it, Bat turns back occasionally making its flight look weird.<br>
-     * The method itself doesn't really make a difference, but Bat is flying - so returning 'true' here wouldn't hurt.
+     * Makes a significant difference: some movement code (in LivingEntity) executes differently for flying entities.
+     * Without it, Bat turns back occasionally making its flight look weird.
      */
     @Override
+    protected boolean omnidirectionalAirMover() {
+        return true;
+    }
+
     public boolean isFlying() {
         return true;
     }
@@ -357,7 +360,7 @@ public class CourierBat extends PathfinderMob implements FlyingAnimal, PhysicalC
     public @NotNull InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.getItemInHand(hand).is(Items.DEBUG_STICK)) {
             setNoAi(!isNoAi());
-            player.displayClientMessage(Component.literal("Set NoAI of " + getName().getString() + " to: " + isNoAi()), true);
+            player.sendOverlayMessage(Component.literal("Set NoAI of " + getName().getString() + " to: " + isNoAi()));
             return InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);
@@ -584,7 +587,7 @@ public class CourierBat extends PathfinderMob implements FlyingAnimal, PhysicalC
 
         @Override
         public void start() {
-            if (convertTo(EntityType.BAT, ConversionParams.single(CourierBat.this, false, true), converted -> {}) == null) { // 1.21.11 signature
+            if (convertTo(EntityTypes.BAT, ConversionParams.single(CourierBat.this, false, true), converted -> {}) == null) { // 1.21.11 signature
                 if (level() instanceof ServerLevel serverLevel) {
                     onVanished(serverLevel);
                 }

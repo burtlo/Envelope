@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.block.mailbox;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.world.mail.address.type.BlockAddress;
@@ -36,7 +37,7 @@ public class MailboxesSavedData extends SavedData {
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
     public static final SavedDataType<MailboxesSavedData> TYPE =
-          new SavedDataType<>("envelope_mailboxes", MailboxesSavedData::new, CODEC, null);
+          new SavedDataType<>(Envelope.resource("mailboxes"), MailboxesSavedData::new, CODEC, null);
 
     public static MailboxesSavedData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(TYPE);

@@ -2,9 +2,9 @@ package io.github.mortuusars.envelope.client.gui.tooltip;
 
 import io.github.mortuusars.envelope.EnvelopeClient;
 import io.github.mortuusars.envelope.world.item.component.seal.Seal;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -29,12 +29,12 @@ public class SealTooltipComponent implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics guiGraphics) { // 1.21.11: also gets the tooltip size
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
         EnvelopeClient.getSealRenderer().render(seal, guiGraphics, x, y);
     }
 
     @Override
-    public void renderText(GuiGraphics guiGraphics, Font font, int x, int y) { // 1.21.11: drawn through GuiGraphics
+    public void extractText(GuiGraphicsExtractor guiGraphics, Font font, int x, int y) {
         // Signature:
         x += 36;
         y += 12;
@@ -54,7 +54,7 @@ public class SealTooltipComponent implements ClientTooltipComponent {
         text(seal.signature(), font, x, y, mainColor, guiGraphics);
     }
 
-    private void text(Component text, Font font, int x, int y, int color, GuiGraphics guiGraphics) {
-        guiGraphics.drawString(font, text, x, y, color, false);
+    private void text(Component text, Font font, int x, int y, int color, GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.text(font, text, x, y, color, false);
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryFileCodec;
+import net.minecraft.core.registries.codec.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +30,7 @@ public final class SealSymbol {
     );
 
     public static final Codec<Holder<SealSymbol>> CODEC =
-          RegistryFileCodec.create(Envelope.Registries.SEAL_SYMBOL, DIRECT_CODEC);
+          RegistryFileCodec.create(Envelope.Registries.SEAL_SYMBOL, DIRECT_CODEC, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<SealSymbol>> STREAM_CODEC =
           ByteBufCodecs.holder(Envelope.Registries.SEAL_SYMBOL, DIRECT_STREAM_CODEC);

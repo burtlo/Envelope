@@ -6,17 +6,18 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:mail_address_tag": {
                   "type": "service",
                   "definition": "envelope:mail_service"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:package_contents": [
                   {
@@ -28,25 +29,25 @@
                     "id": "minecraft:red_dye"
                   }
                 ]
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:mail_address_tag": {
                   "type": "service",
                   "definition": "envelope:automated_supply_service"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:package_contents": [
                   {
@@ -74,25 +75,25 @@
                     "id": "minecraft:flint"
                   }
                 ]
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:mail_address_tag": {
                   "type": "service",
                   "definition": "envelope:automated_supply_service"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:package_contents": [
                   {
@@ -120,25 +121,25 @@
                     "id": "minecraft:bone_meal"
                   }
                 ]
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:mail_address_tag": {
                   "type": "service",
                   "definition": "envelope:automated_supply_service"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:package_contents": [
                   {
@@ -166,25 +167,25 @@
                     "id": "minecraft:glowstone_dust"
                   }
                 ]
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:mail_address_tag": {
                   "type": "service",
                   "definition": "envelope:equine_assurance_bureau"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:package_contents": [
                   {
@@ -192,29 +193,28 @@
                     "id": "minecraft:gold_block"
                   }
                 ]
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:set_name",
+              "type": "minecraft:set_name",
               "name": {
                 "translate": "item.envelope.lost_mail"
               },
               "target": "item_name"
             },
             {
+              "type": "minecraft:set_components",
               "components": {
                 "minecraft:container_loot": {
                   "loot_table": "envelope:packages/nether_lost_mail"
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             }
           ],
           "name": "envelope:package"

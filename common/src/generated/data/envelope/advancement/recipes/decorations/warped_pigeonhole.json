@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:warped_pigeonhole"
+        "recipes": "envelope:warped_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

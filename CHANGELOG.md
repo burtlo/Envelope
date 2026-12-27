@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2+26.4 - unofficial Fabric port
+- Ported to Minecraft 26.4 (see PORTING.md)
+- Fixed the server trusting slot numbers and mailbox positions sent by the client
+- Fixed Distant Horizons failing to color placed sealed packages
+- Fixed a failed mailbox placement renaming a mailbox that already stood there
+
 ## 0.8.2 - 2026-11-09
 [This version can be skipped if you don't experience any issues]
 - Added a safeguard to fix a rare crash when transitioning a courier bat to background

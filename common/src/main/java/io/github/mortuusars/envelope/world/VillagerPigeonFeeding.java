@@ -3,7 +3,7 @@ package io.github.mortuusars.envelope.world;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
-import io.github.mortuusars.envelope.lib.mortaar.util.Ticks;
+import io.github.mortuusars.mortaar.util.Ticks;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
@@ -86,7 +86,7 @@ public class VillagerPigeonFeeding {
 
     public static int getFoodCount(Villager villager) {
         int pigeonsNearby = villager.level().getEntitiesOfClass(Pigeon.class, villager.getBoundingBox().inflate(8)).size();
-        return villager.getRandom().nextInt(1, Mth.clamp(pigeonsNearby, 1, 3) + 1);
+        return villager.getRandom().nextInt(1, Math.clamp(pigeonsNearby, 1, 3) + 1);
     }
 
     public interface FeedingVillager {

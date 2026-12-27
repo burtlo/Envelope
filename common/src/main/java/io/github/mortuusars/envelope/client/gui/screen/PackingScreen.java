@@ -1,11 +1,11 @@
 package io.github.mortuusars.envelope.client.gui.screen;
 
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import io.github.mortuusars.envelope.network.packet.serverbound.ServerboundPackingMenuPresetAddressPacket;
 import io.github.mortuusars.envelope.world.inventory.PackingMenu;
 import io.github.mortuusars.envelope.world.mail.address.Address;
-import io.github.mortuusars.envelope.lib.mortaar.client.gui.Sprites;
+import io.github.mortuusars.mortaar.client.gui.Sprites;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
@@ -27,13 +27,11 @@ public class PackingScreen extends AbstractInHandContainerScreen<PackingMenu> {
     protected ImageButton presetAddressButton;
 
     public PackingScreen(PackingMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, TEXTURE);
+        super(menu, playerInventory, title, TEXTURE, 176, 178);
     }
 
     @Override
     protected void init() {
-        imageWidth = 176;
-        imageHeight = 178;
         super.init();
 
         packButton = addRenderableWidget(new ImageButton(leftPos + 126, topPos + 39, 26, 21,
@@ -61,9 +59,9 @@ public class PackingScreen extends AbstractInHandContainerScreen<PackingMenu> {
 
     @Override
     protected void updateButtons() {
-        packButton.visible = getMenu().canPack();
+        packButton.setVisible(getMenu().canPack());
         packButton.active = !getMenu().isPacked();
-        presetAddressButton.visible = packButton.visible && getMenu().getPresetAddress() != null;
+        presetAddressButton.setVisible(packButton.isVisible() && getMenu().getPresetAddress() != null);
         presetAddressButton.active = packButton.active && !getMenu().getAddressTag().isEmpty();
         if (getMenu().getPresetAddress() instanceof Address presetAddress) {
             if (presetAddressButton.active) {

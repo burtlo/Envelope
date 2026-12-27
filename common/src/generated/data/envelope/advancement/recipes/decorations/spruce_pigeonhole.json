@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:spruce_pigeonhole"
+        "recipes": "envelope:spruce_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

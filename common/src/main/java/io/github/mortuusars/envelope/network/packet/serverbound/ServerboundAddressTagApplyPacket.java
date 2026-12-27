@@ -2,7 +2,7 @@ package io.github.mortuusars.envelope.network.packet.serverbound;
 
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.mail.address.Address;
-import io.github.mortuusars.envelope.lib.mortaar.network.packet.Packet;
+import io.github.mortuusars.mortaar.network.packet.Packet;
 import io.github.mortuusars.envelope.world.item.AddressTagItem;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -33,9 +33,9 @@ public record ServerboundAddressTagApplyPacket(int slot, Optional<Address> addre
 
     @Override
     public boolean handle(PacketFlow direction, Player player) {
-        if (slot < 0 || slot > player.getInventory().getNonEquipmentItems().size()) {
+        if (slot < 0 || slot >= player.getInventory().getNonEquipmentItems().size()) {
             Envelope.LOGGER.error("Cannot handle {} packet: slot {} is not in valid range (0 - {}).",
-                    ID, slot, player.getInventory().getNonEquipmentItems().size());
+                    ID, slot, player.getInventory().getNonEquipmentItems().size() - 1);
             return false;
         }
 

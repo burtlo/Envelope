@@ -1,8 +1,9 @@
 package io.github.mortuusars.envelope.test.cases;
 
-import io.github.mortuusars.envelope.lib.mortaar.Platform;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.test.BuggerTests;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.test.Test;
+import net.minecraft.world.item.ItemStackTemplate;
+import io.github.mortuusars.mortaar.Platform;
+import io.github.mortuusars.mortaar.bugger.test.BuggerTests;
+import io.github.mortuusars.mortaar.bugger.test.Test;
 import io.github.mortuusars.envelope.world.item.crafting.mail.MailCraftingRecipe;
 import io.github.mortuusars.envelope.world.item.crafting.mail.MailRecipeInput;
 import io.github.mortuusars.envelope.world.mail.MailService;
@@ -171,7 +172,7 @@ public class MailCraftingRecipeTests extends BuggerTests {
         return new MailCraftingRecipe(
               MailService.of(Platform.getCurrentServerOrThrow().overworld()).getAddress(),
               ingredientList(ingredients),
-              new ItemStack(Items.BARRIER),
+              new ItemStackTemplate(Items.BARRIER),
               0);
     }
 

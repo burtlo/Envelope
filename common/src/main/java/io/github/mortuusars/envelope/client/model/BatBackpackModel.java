@@ -17,7 +17,7 @@ public class BatBackpackModel extends Model<Unit> {
     public static final Identifier TEXTURE = Envelope.resource("textures/entity/bat/misc/bat_backpack.png");
 
     public BatBackpackModel(ModelPart root) {
-        super(root, RenderTypes::entityCutoutNoCull);
+        super(root, RenderTypes::entityCutout);
     }
 
     public static LayerDefinition createLayerDefinition() {

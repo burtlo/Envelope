@@ -6,15 +6,15 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_count",
               "add": false,
               "count": {
                 "type": "minecraft:uniform",
                 "max": 3.0,
                 "min": 1.0
-              },
-              "function": "minecraft:set_count"
+              }
             }
           ],
           "name": "envelope:paper_box"
@@ -31,66 +31,72 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:letter_content": {
                   "text": {
                     "translate": "letter.envelope.abandoned_mineshaft.journal_page_1"
                   }
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
-                "minecraft:item_name": {"translate": "letter.envelope.abandoned_mineshaft.journal_page.name"}
-              },
-              "function": "minecraft:set_components"
+                "minecraft:item_name": {
+                  "translate": "letter.envelope.abandoned_mineshaft.journal_page.name"
+                }
+              }
             }
           ],
           "name": "envelope:tattered_letter"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:letter_content": {
                   "text": {
                     "translate": "letter.envelope.abandoned_mineshaft.journal_page_2"
                   }
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
-                "minecraft:item_name": {"translate": "letter.envelope.abandoned_mineshaft.journal_page.name"}
-              },
-              "function": "minecraft:set_components"
+                "minecraft:item_name": {
+                  "translate": "letter.envelope.abandoned_mineshaft.journal_page.name"
+                }
+              }
             }
           ],
           "name": "envelope:tattered_letter"
         },
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_components",
               "components": {
                 "envelope:letter_content": {
                   "text": {
                     "translate": "letter.envelope.abandoned_mineshaft.journal_page_3"
                   }
                 }
-              },
-              "function": "minecraft:set_components"
+              }
             },
             {
+              "type": "minecraft:set_components",
               "components": {
-                "minecraft:item_name": {"translate": "letter.envelope.abandoned_mineshaft.journal_page.name"}
-              },
-              "function": "minecraft:set_components"
+                "minecraft:item_name": {
+                  "translate": "letter.envelope.abandoned_mineshaft.journal_page.name"
+                }
+              }
             }
           ],
           "name": "envelope:tattered_letter"

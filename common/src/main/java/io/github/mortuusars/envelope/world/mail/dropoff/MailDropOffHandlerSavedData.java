@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world.mail.dropoff;
 
+import io.github.mortuusars.envelope.Envelope;
 import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -38,7 +39,7 @@ public class MailDropOffHandlerSavedData extends SavedData {
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
     public static final SavedDataType<MailDropOffHandlerSavedData> TYPE =
-          new SavedDataType<>("envelope_mail_dropoff_handlers", MailDropOffHandlerSavedData::new, CODEC, null);
+          new SavedDataType<>(Envelope.resource("mail_dropoff_handlers"), MailDropOffHandlerSavedData::new, CODEC, null);
 
     public static MailDropOffHandlerSavedData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);

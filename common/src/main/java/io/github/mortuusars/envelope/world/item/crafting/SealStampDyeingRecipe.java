@@ -1,15 +1,13 @@
 package io.github.mortuusars.envelope.world.item.crafting;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.DyeColor;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.SealStampItem;
 import io.github.mortuusars.envelope.world.item.component.seal.SealMaterial;
-import io.github.mortuusars.envelope.lib.mortaar.resources.Resource;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.item.EitherHolder;
+import io.github.mortuusars.envelope.util.EitherHolder;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -20,14 +18,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 public class SealStampDyeingRecipe extends CustomRecipe {
-    public SealStampDyeingRecipe(CraftingBookCategory category) {
-        super(category);
-    }
+    public static final SealStampDyeingRecipe INSTANCE = new SealStampDyeingRecipe();
 
     public boolean matches(CraftingInput input, Level level) {
         @Nullable SealStampItem stamp = null;
         ItemStack stampStack = ItemStack.EMPTY;
-        @Nullable DyeItem dye = null;
+        @Nullable DyeColor dye = null;
 
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
@@ -42,23 +38,23 @@ public class SealStampDyeingRecipe extends CustomRecipe {
 
                 stamp = sealStampItem;
                 stampStack = stack;
-            } else if (stack.getItem() instanceof DyeItem dyeItem) {
-                if (dye != null || !SealMaterial.WAX_COLORS.containsKey(dyeItem.getDyeColor())) {
+            } else if (stack.get(DataComponents.DYE) instanceof DyeColor stackDye) {
+                if (dye != null || !SealMaterial.WAX_COLORS.containsKey(stackDye)) {
                     return false;
                 }
 
-                dye = dyeItem;
+                dye = stackDye;
             }
         }
 
         return stamp != null && dye != null
-              && stamp.canDyeWith(stampStack, dye.getDyeColor());
+              && stamp.canDyeWith(stampStack, dye);
     }
 
-    public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public @NotNull ItemStack assemble(CraftingInput input) {
         @Nullable SealStampItem stamp = null;
         ItemStack stampStack = ItemStack.EMPTY;
-        @Nullable DyeItem dye = null;
+        @Nullable DyeColor dye = null;
 
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
@@ -73,38 +69,28 @@ public class SealStampDyeingRecipe extends CustomRecipe {
 
                 stamp = sealStampItem;
                 stampStack = stack;
-            } else if (stack.getItem() instanceof DyeItem dyeItem) {
-                if (dye != null || !SealMaterial.WAX_COLORS.containsKey(dyeItem.getDyeColor())) {
+            } else if (stack.get(DataComponents.DYE) instanceof DyeColor stackDye) {
+                if (dye != null || !SealMaterial.WAX_COLORS.containsKey(stackDye)) {
                     return ItemStack.EMPTY;
                 }
 
-                dye = dyeItem;
+                dye = stackDye;
             }
         }
 
-        if (stamp == null || dye == null || !stamp.canDyeWith(stampStack, dye.getDyeColor())) {
+        if (stamp == null || dye == null || !stamp.canDyeWith(stampStack, dye)) {
             return ItemStack.EMPTY;
         }
 
-        ItemStack finalStampStack = stampStack;
-        @Nullable DyeItem finalDye = dye;
-
-        @Nullable ResourceKey<SealMaterial> dyedMaterialKey = SealMaterial.fromDyeColor(dye.getDyeColor());
-        if (dyedMaterialKey == null) {
+        @Nullable ResourceKey<SealMaterial> dyedMaterialKey = SealMaterial.fromDyeColor(dye);
+        @Nullable Supplier<SealStampItem> dyedStamp = Envelope.Items.DYED_SEAL_STAMPS.get(dye);
+        if (dyedMaterialKey == null || dyedStamp == null) {
             return ItemStack.EMPTY;
         }
 
-        return Resource.get(dyedMaterialKey, registries)
-              .map(material -> {
-                  @Nullable Supplier<SealStampItem> dyedStamp = Envelope.Items.DYED_SEAL_STAMPS.get(finalDye.getDyeColor());
-                  if (dyedStamp == null) {
-                      return ItemStack.EMPTY;
-                  }
-                  ItemStack result = finalStampStack.transmuteCopy(dyedStamp.get());
-                  result.set(Envelope.DataComponents.SEAL_STAMP_MATERIAL, new EitherHolder<>(material));
-                  return result;
-              })
-              .orElse(ItemStack.EMPTY);
+        ItemStack result = stampStack.transmuteCopy(dyedStamp.get());
+        result.set(Envelope.DataComponents.SEAL_STAMP_MATERIAL, new EitherHolder<>(dyedMaterialKey));
+        return result;
     }
 
     @Override

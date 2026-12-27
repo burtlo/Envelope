@@ -4,7 +4,6 @@ import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.inventory.slot.PickupOnlySlot;
 import io.github.mortuusars.envelope.world.item.PackageItem;
 import io.github.mortuusars.envelope.world.item.component.PackageContents;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
@@ -34,8 +33,8 @@ public class PackageMenu extends AbstractInHandContainerMenu {
         this(Envelope.MenuTypes.PACKAGE.get(), containerId, inventory, hand);
     }
 
-    public static PackageMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        return new PackageMenu(id, inventory, buffer.readEnum(InteractionHand.class));
+    public static PackageMenu fromNetwork(int id, Inventory inventory, HandMenuData data) {
+        return new PackageMenu(id, inventory, data.hand());
     }
 
     public PackageContents getInitialContents() {

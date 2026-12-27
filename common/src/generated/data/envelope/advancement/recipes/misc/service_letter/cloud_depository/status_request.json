@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:service_letter/cloud_depository/status_request"
+        "recipes": "envelope:service_letter/cloud_depository/status_request"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

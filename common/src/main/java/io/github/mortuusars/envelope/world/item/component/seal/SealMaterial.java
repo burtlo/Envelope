@@ -3,13 +3,13 @@ package io.github.mortuusars.envelope.world.item.component.seal;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.serialization.Codecs;
+import io.github.mortuusars.mortaar.serialization.Codecs;
 import net.minecraft.core.Holder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryFileCodec;
+import net.minecraft.core.registries.codec.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
@@ -34,7 +34,7 @@ public final class SealMaterial {
     );
 
     public static final Codec<Holder<SealMaterial>> CODEC =
-          RegistryFileCodec.create(Envelope.Registries.SEAL_MATERIAL, DIRECT_CODEC);
+          RegistryFileCodec.create(Envelope.Registries.SEAL_MATERIAL, DIRECT_CODEC, true);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<SealMaterial>> STREAM_CODEC =
           ByteBufCodecs.holder(Envelope.Registries.SEAL_MATERIAL, DIRECT_STREAM_CODEC);

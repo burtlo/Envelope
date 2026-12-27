@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:acacia_pigeonhole"
+        "recipes": "envelope:acacia_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

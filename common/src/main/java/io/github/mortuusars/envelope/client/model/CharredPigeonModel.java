@@ -1,8 +1,7 @@
 package io.github.mortuusars.envelope.client.model;
 
 import io.github.mortuusars.envelope.client.renderer.entity.state.CharredPigeonRenderState;
-import io.github.mortuusars.envelope.lib.mortaar.util.Easing;
-import net.minecraft.client.model.BabyModelTransform;
+import io.github.mortuusars.mortaar.util.Easing;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;

@@ -3,11 +3,11 @@ package io.github.mortuusars.envelope.client.gui.tooltip;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.item.component.PackageContents;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public class PackageTooltipComponent implements ClientTooltipComponent {
     public static final Identifier BACKGROUND_SPRITE = Envelope.resource("tooltip/package/background");
@@ -31,8 +31,8 @@ public class PackageTooltipComponent implements ClientTooltipComponent {
     }
 
     @Override
-    public void renderImage(Font font, int x, int y, int width, int height, GuiGraphics guiGraphics) { // 1.21.11: also gets the tooltip size
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND_SPRITE, x, y, BG_WIDTH, BG_HEIGHT);
+    public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, BACKGROUND_SPRITE, x, y, BG_WIDTH, BG_HEIGHT);
 
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 3; column++) {
@@ -40,8 +40,8 @@ public class PackageTooltipComponent implements ClientTooltipComponent {
                 int slotX = x + column * 18 + 3;
                 int slotY = y + row * 18 + 3;
                 ItemStack stack = packageContents.getItem(slotIndex);
-                guiGraphics.renderItem(stack, slotX, slotY, slotIndex);
-                guiGraphics.renderItemDecorations(font, stack, slotX, slotY);
+                guiGraphics.item(stack, slotX, slotY, slotIndex);
+                guiGraphics.itemDecorations(font, stack, slotX, slotY);
             }
         }
     }

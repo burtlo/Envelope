@@ -1,11 +1,11 @@
 package io.github.mortuusars.envelope.world.item.crafting.mail;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.mail.address.type.ServiceAddress;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 public abstract class MailRecipeBuilder {
@@ -19,7 +19,7 @@ public abstract class MailRecipeBuilder {
         return address;
     }
 
-    public abstract ItemStack getResult();
+    public abstract ItemStackTemplate getResult();
 
     public abstract void save(RecipeOutput output, Identifier id);
 
@@ -28,7 +28,7 @@ public abstract class MailRecipeBuilder {
     }
 
     public void save(RecipeOutput output) {
-        save(output, getDefaultRecipeName(getResult().getItem()));
+        save(output, getDefaultRecipeName(getResult().item().value()));
     }
 
     // --

@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.client.model.CharredPigeonModel;
 import io.github.mortuusars.envelope.client.renderer.entity.state.CharredPigeonRenderState;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -27,6 +27,6 @@ public class CharredPigeonFireLayer extends RenderLayer<CharredPigeonRenderState
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, CharredPigeonRenderState state,
                        float yRot, float xRot) {
         submitNodeCollector.order(1).submitModel(getParentModel(), state, poseStack, RenderTypes.entityTranslucentEmissive(TEXTURE),
-              LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+              LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
     }
 }

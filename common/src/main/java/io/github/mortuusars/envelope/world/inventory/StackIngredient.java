@@ -16,7 +16,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.HolderSetCodec;
+import net.minecraft.core.registries.codec.HolderSetCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
@@ -126,7 +126,7 @@ public class StackIngredient {
         DataComponentMap components = stack.copy().getComponents();
         DataComponentMap uniqueComponents = components.filter(type ->
               !Objects.equals(components.get(type), defaultComponents.get(type)));
-        return new StackIngredient(HolderSet.direct(stack.getItemHolder()), stack.getCount(),
+        return new StackIngredient(HolderSet.direct(stack.typeHolder()), stack.getCount(),
               DataComponentExactPredicate.allOf(uniqueComponents), false);
     }
 

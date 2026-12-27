@@ -1,8 +1,6 @@
 plugins {
-    // Why: 1.21.11 is the LAST obfuscated MC version. It requires the
-    // remap-variant plugin. Do NOT change to 'net.fabricmc.loom' or
-    // 'net.fabricmc.fabric-loom' — those are different plugins.
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    // 26.x ships unobfuscated, so this is the no-remap Loom plugin.
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -15,37 +13,24 @@ base {
 
 repositories {
     maven {
+        name = "Mortuusars Github Maven"
+        url = "https://raw.githubusercontent.com/mortuusars/resources/main/maven/"
+    }
+    maven {
         name = "Fuzs Mod Resources" // Forge Config API Port
         url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/"
     }
-    maven {
-        name = "BlameJared" // JEI
-        url = "https://maven.blamejared.com/"
-    }
-    exclusiveContent { // Universal Graves, Polymer
-        forRepository {
-            maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
-            }
-        }
-        filter {
-            includeGroup "maven.modrinth"
-        }
-    }
 }
 
-// Why: the port keeps upstream's multiloader directory layout (common/, fabric/)
-// so upstream diffs stay comparable, but builds them as ONE Fabric project.
-// neoforge/ is intentionally not part of any source set.
-// Why no splitEnvironmentSourceSets(): upstream mixes client-class imports into
-// non-client packages (e.g. Mail.java), exactly as it did under Architectury.
+// The port keeps upstream's multiloader directory layout (common/, fabric/) so upstream diffs stay comparable,
+// but builds them as one Fabric project. neoforge/ is intentionally not part of any source set.
 sourceSets {
     main {
-        // mortaar/ = vendored Mortaar 1.7.2 (MIT), repackaged to io.github.mortuusars.envelope.lib.mortaar
-        java.srcDirs = ['common/src/main/java', 'fabric/src/main/java', 'mortaar/src/main/java']
-        resources.srcDirs = ['common/src/main/resources', 'common/src/generated', 'fabric/src/main/resources', 'mortaar/src/main/resources']
+        java.srcDirs = ['common/src/main/java', 'fabric/src/main/java']
+        resources.srcDirs = ['common/src/main/resources', 'common/src/generated', 'fabric/src/main/resources']
         resources.exclude '.cache/**', 'architectury.common.json', 'hotswap-agent.properties'
+        // Not ported to 26.4 yet.
+        java.exclude '**/integration/jei/**'
     }
     test {
         java.srcDirs = ['common/src/test/java']
@@ -63,8 +48,8 @@ loom {
     }
 }
 
-// Port: scripted client tests (Fabric client gametest API). Lives in its own source set (src/gametest) and is not
-// part of the mod jar. Run with: gradlew runClientGameTest
+// Scripted client tests (Fabric client gametest API). They live in src/gametest and are not part of the mod jar.
+// Run with: gradlew runClientGameTest
 fabricApi {
     configureTests {
         createSourceSet = true
@@ -77,104 +62,51 @@ fabricApi {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}"
+    implementation include("io.github.mortuusars.mortaar:mortaar-${project.minecraft_version}-fabric:${project.mortaar_version}")
 
-    // Why: Fabric API for 1.21.11 is compiled against the intermediary mapping
-    // (class names like class_310, class_304). If you use officialMojangMappings()
-    // ALONE, Loom builds a mapping that skips the intermediary layer — the
-    // remapped Fabric API jars still contain class_310, but the compiler sees
-    // Minecraft mapped to Mojang names, so it fails with:
-    //     "class file for net.minecraft.class_310 not found"
-    // The fix is a layered mapping: first lay down intermediary, then overlay
-    // Mojang names. This produces a full 3-column mapping that Loom can use
-    // to correctly remap Fabric API from class_310 -> Minecraft.
-    mappings loom.layered {
-        mappings "net.fabricmc:intermediary:${project.minecraft_version}:v2"
-        officialMojangMappings()
-    }
-
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}"
-
-    // JEI is optional at runtime; upstream also compiles against JEI internals (mixins into JEI).
-    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-common-api:${project.jei_version}"
-    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-common:${project.jei_version}"
-    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-lib:${project.jei_version}"
-    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-gui:${project.jei_version}"
-    // Why no JEI at dev runtime: jei-fabric 27.54 is built with Loom 1.17.20 and the
-    // validated Loom 1.16.2 refuses to remap it. JEI is tested in the Prism instance instead.
-
-    // Port (GGL): Universal Graves is optional; when present, soulbound-locked items are kept out of the grave.
-    modCompileOnly "maven.modrinth:universal-graves:${project.universal_graves_version}"
-
-    testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
-// Port: run the built (remapped) jar the way players and servers will, outside the dev environment.
-//   gradlew prodServer          - real dedicated server in run/prodServer (set its ports in server.properties first)
-//   gradlew prodClientGameTest  - real client running the scripted tests from src/gametest against the built jar
+// Scripted client tests against the built jar in a production environment:
+//   gradlew prodClientGameTest
+//   gradlew prodClientGameTest -PextraMods=<folder with jars> -PgameDir=<game folder>   (with other mods installed)
 configurations {
-    productionRuntimeMods
-    gravesRuntimeMods
+    productionRuntimeMods { transitive = false }
+    productionServerMods { transitive = false }
 }
 
 dependencies {
+    productionServerMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    productionServerMods "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}"
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    productionRuntimeMods fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version)
     productionRuntimeMods "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}"
-
-    gravesRuntimeMods("maven.modrinth:universal-graves:${project.universal_graves_version}") { transitive = false }
-    gravesRuntimeMods("maven.modrinth:polymer:${project.polymer_version}") { transitive = false }
 }
 
 def gametestJar = tasks.register("gametestJar", Jar) {
     from sourceSets.gametest.output
-    archiveClassifier = "gametest-dev"
-    destinationDirectory = layout.buildDirectory.dir("devlibs")
-}
-
-def remapGametestJar = tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
-    inputFile = gametestJar.flatMap { it.archiveFile }
-    classpath.from(sourceSets.gametest.compileClasspath)
     archiveClassifier = "gametest"
-    addNestedDependencies = false
     destinationDirectory = layout.buildDirectory.dir("testlibs")
 }
 
+// The built jar on a real dedicated server, in run/
 tasks.register("prodServer", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
-    mods.from(configurations.productionRuntimeMods)
-    runDir = file("run/prodServer")
+    mods.from(configurations.productionServerMods)
+    runDir = file("run")
 }
 
 tasks.register("prodClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     mods.from(configurations.productionRuntimeMods)
-    mods.from(remapGametestJar)
-    jvmArgs.add("-Dfabric.client.gametest")
-    runDir = file("run/prodClientGameTest")
-}
-
-// Same scripted client tests, with Universal Graves (and the Polymer it needs) installed.
-tasks.register("prodClientGameTestGraves", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-    mods.from(configurations.productionRuntimeMods)
-    mods.from(configurations.gravesRuntimeMods)
-    mods.from(remapGametestJar)
-    jvmArgs.add("-Dfabric.client.gametest")
-    // Polymer talks to the client below the networking API, which the gametest synchronizer rejects.
-    jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
-    runDir = file("run/prodClientGameTestGraves")
-}
-
-// Joins a dedicated server that is already running in another process (gradlew prodServer) on 127.0.0.1:25599.
-tasks.register("prodClientJoinServer", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-    mods.from(configurations.productionRuntimeMods)
-    mods.from(remapGametestJar)
-    jvmArgs.add("-Dfabric.client.gametest")
-    jvmArgs.add("-Denvelope.test.externalServer=127.0.0.1:25599")
-    // The gametest API normally keeps client and server in step; with a server in another process it cannot,
-    // and it asks for this switch.
-    jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
-    runDir = file("run/prodClientJoinServer")
+    mods.from(gametestJar)
+    if (project.hasProperty("extraMods")) {
+        mods.from(fileTree(project.property("extraMods")) { include "*.jar" })
+    }
+    jvmArgs.addAll("-Dfabric.client.gametest", "-Dfabric.client.gametest.disableNetworkSynchronizer=true", "-Xmx4G")
+    runDir = file(project.findProperty("gameDir") ?: "run/prodClientGameTest")
 }
 
 tasks.named('test', Test) {
@@ -203,29 +135,20 @@ processResources {
     }
 }
 
-def targetJavaVersion = 21
 java {
-    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
-    if (JavaVersion.current() < javaVersion) {
-        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
-    }
-    sourceCompatibility = javaVersion
-    targetCompatibility = javaVersion
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
 }
 
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = targetJavaVersion
-    // Why: during the port we want the full error list, not javac's default first 100.
+    it.options.release = 25
     it.options.compilerArgs += ['-Xmaxerrs', '10000']
 }
 
 jar {
     from("LICENSE.md") {
         rename { "LICENSE_${project.base.archivesName.get()}.md" }
-    }
-    from("mortaar/LICENSE.md") {
-        rename { "LICENSE_mortaar.md" }
     }
 }

@@ -3,7 +3,7 @@ package io.github.mortuusars.envelope.world.entity;
 import com.mojang.logging.LogUtils;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.lib.mortaar.bugger.Bugger;
+import io.github.mortuusars.mortaar.bugger.Bugger;
 import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -77,8 +77,8 @@ public class CharredPigeon extends Monster implements Enemy {
     public CharredPigeon(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         moveControl = new FlyingMoveControl(this, 10, false);
-        setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
-        setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+        setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
+        setPathfindingMalus(PathType.FIRE, -1.0F);
     }
 
     // -- Spawn
@@ -231,7 +231,7 @@ public class CharredPigeon extends Monster implements Enemy {
         this.oFlap = this.flap;
         this.oFlapSpeed = this.flapSpeed;
         this.flapSpeed = this.flapSpeed + (float) (!this.onGround() && !this.isPassenger() ? 4 : -1) * 0.3F;
-        this.flapSpeed = Mth.clamp(this.flapSpeed, 0.0F, 1.0F);
+        this.flapSpeed = Math.clamp(this.flapSpeed, 0.0F, 1.0F);
         if (!this.onGround() && this.flapping < 1.0F) {
             this.flapping = 1.0F;
         }

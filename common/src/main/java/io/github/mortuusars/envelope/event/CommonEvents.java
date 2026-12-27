@@ -1,8 +1,8 @@
 package io.github.mortuusars.envelope.event;
 
+import net.minecraft.core.cauldron.CauldronInteractions;
 import io.github.mortuusars.envelope.Config;
 import io.github.mortuusars.envelope.Envelope;
-import io.github.mortuusars.envelope.world.block.dispenser.PlaceBlockDispenseItemBehavior;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
 import io.github.mortuusars.envelope.world.entity.PigeonVariant;
 import io.github.mortuusars.envelope.world.item.SealStampItem;
@@ -38,9 +38,6 @@ public class CommonEvents {
     public static void commonSetup() {
         MailService.init();
 
-        PlaceBlockDispenseItemBehavior placeBlockBehavior = new PlaceBlockDispenseItemBehavior();
-        DispenserBlock.registerBehavior(Envelope.Items.PACKAGE.get(), placeBlockBehavior);
-        DispenserBlock.registerBehavior(Envelope.Items.SEALED_PACKAGE.get(), placeBlockBehavior);
 
         CauldronInteraction clearColor = (blockState, level, blockPos, player, interactionHand, stack) -> {
             if (!(stack.getItem() instanceof SealStampItem)) {
@@ -59,7 +56,7 @@ public class CommonEvents {
             return InteractionResult.SUCCESS;
         };
         Envelope.Items.DYED_SEAL_STAMPS.values()
-              .forEach(dyedStamp -> CauldronInteraction.WATER.map().put(dyedStamp.get(), clearColor));
+              .forEach(dyedStamp -> CauldronInteractions.WATER.put(dyedStamp.get(), clearColor));
     }
 
     public static void levelTick(Level level) {
@@ -78,7 +75,7 @@ public class CommonEvents {
         if (entity.getRandom().nextDouble() < Config.Server.PIGEON_ARCHIMEDES_CHANCE.get()
               && entity.level().dimension() == Level.OVERWORLD
               && source.getEntity() instanceof ServerPlayer player
-              && entity.getType().is(Envelope.Tags.EntityTypes.SPAWNS_ARCHIMEDES)
+              && entity.is(Envelope.Tags.EntityTypes.SPAWNS_ARCHIMEDES)
               && source.is(Envelope.Tags.DamageTypes.SPAWNS_ARCHIMEDES)
               && player.level().getEntitiesOfClass(
               Pigeon.class, new AABB(entity.blockPosition()).inflate(48, 32, 48)).size() < 8) {

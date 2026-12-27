@@ -9,7 +9,7 @@ import io.github.mortuusars.envelope.integration.sable.ContraptionTargets;
 import io.github.mortuusars.envelope.world.Position;
 import io.github.mortuusars.envelope.world.block.PigeonholeBlockEntity;
 import io.github.mortuusars.envelope.world.entity.Pigeon;
-import io.github.mortuusars.envelope.lib.mortaar.util.Ticks;
+import io.github.mortuusars.mortaar.util.Ticks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -190,7 +190,7 @@ public class PigeonholeHandler {
     public boolean isPigeonholeValid(Level level, BlockPos entityPos) {
         @Nullable BlockPos currentPos = getTargetPos();
         if (currentPos == null) return false;
-        if (Position.distanceToSqr(level, currentPos, entityPos.getCenter()) > 32 * 32) return false;
+        if (Position.distanceToSqr(level, currentPos, Vec3.atCenterOf(entityPos)) > 32 * 32) return false;
         return level.getBlockEntity(currentPos) instanceof PigeonholeBlockEntity;
     }
 

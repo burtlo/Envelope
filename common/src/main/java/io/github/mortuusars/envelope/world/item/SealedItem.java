@@ -5,7 +5,7 @@ import io.github.mortuusars.envelope.Envelope;
 import io.github.mortuusars.envelope.world.block.PackageBlockEntity;
 import io.github.mortuusars.envelope.world.item.component.seal.Seal;
 import io.github.mortuusars.envelope.world.item.component.seal.SealMaterial;
-import io.github.mortuusars.envelope.lib.mortaar.client.Minecrft;
+import io.github.mortuusars.mortaar.client.Minecrft;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -72,8 +72,8 @@ public interface SealedItem {
     default @NotNull InteractionResult useSealedItem(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!canRemoveSeal(stack, player)) {
-            player.displayClientMessage(Component.translatable("gui.envelope.sealed_item.locked").withStyle(ChatFormatting.RED), true);
-            player.playSound(SoundEvents.SCULK_BLOCK_FALL);
+            player.sendOverlayMessage(Component.translatable("gui.envelope.sealed_item.locked").withStyle(ChatFormatting.RED));
+            player.playSound(SoundEvents.SCULK.fallSound().orElseThrow().value());
             return InteractionResult.FAIL;
         }
 
@@ -121,21 +121,6 @@ public interface SealedItem {
         public static int OVERLAY_DEFAULT_RED_COLOR = 0xFFCC4E47;
         public static int OVERLAY_LOCKED_HIGHLIGHT_COLOR = 0xFF18A2B6;
         public static int OVERLAY_GOLDEN_HIGHLIGHT_COLOR = 0xFFFFD16E;
-
-        public static int getSealOverlayColor(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos, int index) {
-            if (index != 0) {
-                return -1;
-            }
-
-            if (level != null && pos != null && level.getBlockEntity(pos) instanceof PackageBlockEntity blockEntity) {
-                @Nullable Seal seal = blockEntity.getPackage().get(Envelope.DataComponents.SEAL);
-                if (seal != null) {
-                    return seal.material().value().modelTintColor(); // Can't use tint animation on the block, they only calculate tint once
-                }
-            }
-
-            return OVERLAY_DEFAULT_RED_COLOR;
-        }
 
         public static int getSealOverlayColor(Seal seal) {
             int materialColor = seal.material().value().modelTintColor();

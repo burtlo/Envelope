@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.world;
 
+import net.minecraft.resources.Identifier;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -149,13 +150,13 @@ public class KnownPlayers extends SavedData {
 
     // -- Save / Load
 
-    public static KnownPlayers get(ServerLevel level, String name) {
+    public static KnownPlayers get(ServerLevel level, Identifier name) {
         return level.getDataStorage().computeIfAbsent(type(name));
     }
 
     // 1.21.11: SavedData.Factory and SavedData#save were replaced by SavedDataType. DimensionDataStorage now encodes
     // and decodes CODEC itself (with registry-aware ops) and logs parse failures. DataFixTypes stays null like upstream.
-    public static SavedDataType<KnownPlayers> type(String name) { // public: used by test/cases/SaveLoadTests
+    public static SavedDataType<KnownPlayers> type(Identifier name) { // public: used by test/cases/SaveLoadTests
         return new SavedDataType<>(name, KnownPlayers::new, CODEC, null);
     }
 

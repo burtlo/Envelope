@@ -9,7 +9,7 @@ import io.github.mortuusars.envelope.client.renderer.entity.state.PigeonRenderSt
 import io.github.mortuusars.envelope.world.entity.Pigeon;
 import io.github.mortuusars.envelope.world.entity.PigeonVariant;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -60,7 +60,7 @@ public class PigeonRenderer extends AgeableMobRenderer<Pigeon, PigeonRenderState
         state.layerLight = state.lightCoords;
         if (state.ghost) {
             // Upstream drew the ghost body full bright
-            state.lightCoords = LightTexture.FULL_BRIGHT;
+            state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
         }
     }
 
@@ -72,9 +72,7 @@ public class PigeonRenderer extends AgeableMobRenderer<Pigeon, PigeonRenderState
     @Override
     protected @Nullable RenderType getRenderType(PigeonRenderState state, boolean bodyVisible, boolean translucent, boolean glowing) {
         if (state.ghost) {
-            // 1.21.11: RenderType.entityTranslucentCull was removed; itemEntityTranslucentCull is what vanilla now uses
-            // for translucent (invisible-to-player) living entities
-            return RenderTypes.itemEntityTranslucentCull(getTextureLocation(state));
+            return RenderTypes.entityTranslucentCull(getTextureLocation(state));
         }
 
         return super.getRenderType(state, bodyVisible, translucent, glowing);

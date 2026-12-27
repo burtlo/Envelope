@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:cherry_pigeonhole"
+        "recipes": "envelope:cherry_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

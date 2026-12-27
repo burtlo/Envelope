@@ -6,7 +6,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.widgets.IRecipeWidget;
 import mezz.jei.common.util.ImmutableRect2i;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -33,7 +33,7 @@ public class MailingRecipeInfoWidget implements IRecipeWidget {
     }
 
     @Override
-    public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) { // JEI 27: draw was renamed
+    public void drawWidget(GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) { // JEI 27: draw was renamed
         icon.draw(guiGraphics, 0, 0);
     }
 

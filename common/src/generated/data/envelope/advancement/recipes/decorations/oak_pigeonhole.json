@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:oak_pigeonhole"
+        "recipes": "envelope:oak_pigeonhole"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

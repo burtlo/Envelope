@@ -1,5 +1,6 @@
 package io.github.mortuusars.envelope.client.gui.widget.textbox.text;
 
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.ChatFormatting;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,7 +29,7 @@ public record Formatting(@Nullable Color color, EnumSet<Format> format) {
     }
 
     public static Formatting of(ChatFormatting formatting) {
-        return of(formatting.getChar());
+        return of(formatting.toString().charAt(1));
     }
 
     public static Formatting of(Type type) {
@@ -160,6 +161,10 @@ public record Formatting(@Nullable Color color, EnumSet<Format> format) {
 
         public @NotNull ChatFormatting asChatFormatting() {
             return Objects.requireNonNull(ChatFormatting.getByCode(getChar()));
+        }
+
+        public int getRgb() {
+            return Objects.requireNonNull(TextColor.fromLegacyFormat(asChatFormatting())).getValue();
         }
     }
 

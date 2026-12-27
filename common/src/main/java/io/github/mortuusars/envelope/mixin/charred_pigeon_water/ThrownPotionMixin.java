@@ -1,5 +1,7 @@
 package io.github.mortuusars.envelope.mixin.charred_pigeon_water;
 
+import net.minecraft.tags.PotionTags;
+import net.minecraft.world.item.alchemy.PotionContents;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.mortuusars.envelope.world.entity.CharredPigeon;
 import net.minecraft.server.level.ServerLevel;
@@ -21,14 +23,15 @@ public abstract class ThrownPotionMixin extends ThrowableItemProjectile implemen
         super(entityType, level);
     }
 
-    @Inject(method = "onHitAsWater", at = @At("RETURN")) // 1.21.11: applyWater -> onHitAsWater(ServerLevel)
-    private void onApplyWater(ServerLevel serverLevel, CallbackInfo ci, @Local AABB boundingBox) {
-        {
-            ServerLevel level = serverLevel;
-            for (CharredPigeon pigeon : level.getEntitiesOfClass(CharredPigeon.class, boundingBox)) {
-                if (pigeon.canConvert()) {
-                    pigeon.convert(level);
-                }
+    @Inject(method = "affectEntitiesAround", at = @At("RETURN"))
+    private void onAffectEntitiesAround(ServerLevel level, PotionContents potion, CallbackInfo ci, @Local AABB boundingBox) {
+        if (!potion.is(PotionTags.HURTS_WATER_SENSITIVE_ENTITIES)) {
+            return;
+        }
+
+        for (CharredPigeon pigeon : level.getEntitiesOfClass(CharredPigeon.class, boundingBox)) {
+            if (pigeon.canConvert()) {
+                pigeon.convert(level);
             }
         }
     }

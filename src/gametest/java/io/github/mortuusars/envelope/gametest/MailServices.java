@@ -163,7 +163,7 @@ final class MailServices {
     private static String mailServicePaybackTag(ClientGameTestContext context, TestSingleplayerContext singleplayer) {
         int before = inboxSize(singleplayer, SENDER);
         send(context, singleplayer, SENDER, server -> packageTo(server, service(server, ServiceAddress.MAIL_SERVICE),
-              List.of(new ItemStack(Envelope.Items.ADDRESS_TAG.get()), new ItemStack(Items.RED_DYE))));
+              List.of(new ItemStack(Envelope.Items.ADDRESS_TAG.get()), new ItemStack(Items.DYE.red()))));
         List<String> arrived = newMail(singleplayer, SENDER, before);
         List<String> wrong = new ArrayList<>();
         expect(arrived, "package [1 envelope:payback_tag]", wrong);

@@ -420,7 +420,7 @@ public class FormattedStringEditor {
     }
 
     protected int clampIndex(int index) {
-        return Mth.clamp(index, 0, length());
+        return Math.clamp(index, 0, length());
     }
 
     public enum CursorStep {

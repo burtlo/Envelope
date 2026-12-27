@@ -2,7 +2,7 @@ package io.github.mortuusars.envelope.gametest;
 
 import io.github.mortuusars.envelope.Envelope;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.recipe.v1.FabricRecipeManager;
+import net.fabricmc.fabric.api.recipe.v1.FabricRecipeAccess;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -38,12 +38,12 @@ final class ExternalServer {
 
             context.runOnClient(client -> ConnectScreen.startConnecting(new TitleScreen(), client, ServerAddress.parseString(address),
                   new ServerData("Envelope port test", address, ServerData.Type.OTHER), false, null));
-            context.waitFor(client -> client.level != null && client.player != null && client.screen == null, 60 * 20);
+            context.waitFor(client -> client.level != null && client.player != null && client.gui.screen() == null, 60 * 20);
             context.waitTicks(40);
             lines.add("OK    joined " + address);
 
             List<String> ids = context.computeOnClient(client ->
-                  ((FabricRecipeManager) client.level.recipeAccess()).getSynchronizedRecipes()
+                  ((FabricRecipeAccess) client.level.recipeAccess()).getSynchronizedRecipes()
                         .getAllOfType(Envelope.RecipeTypes.MAILING.get()).stream()
                         .map(holder -> holder.id().identifier().toString()).sorted().toList());
             EnvelopeClientGameTest.write(results.resolve("external_recipes.txt"), ids);
@@ -61,14 +61,14 @@ final class ExternalServer {
             // A mailbox placed by command has no address yet, so depending on that the server answers with the
             // mailbox menu or with one of Envelope's address screens; either way it is an Envelope screen that only
             // opens when the server's packet arrives and is understood.
-            context.waitFor(client -> client.screen != null
-                  && client.screen.getClass().getName().startsWith("io.github.mortuusars.envelope.client.gui.screen."), 20 * 20);
+            context.waitFor(client -> client.gui.screen() != null
+                  && client.gui.screen().getClass().getName().startsWith("io.github.mortuusars.envelope.client.gui.screen."), 20 * 20);
             context.waitTicks(10);
-            String screen = context.computeOnClient(client -> client.screen.getClass().getSimpleName());
+            String screen = context.computeOnClient(client -> client.gui.screen().getClass().getSimpleName());
             context.takeScreenshot("external_server_" + screen);
             lines.add("OK    right click on the mailbox opened " + screen + " (sent by the other process's server)");
             context.runOnClient(client -> {
-                if (client.screen != null) client.screen.onClose();
+                if (client.gui.screen() != null) client.gui.screen().onClose();
             });
             context.waitTicks(10);
         } catch (Throwable e) {

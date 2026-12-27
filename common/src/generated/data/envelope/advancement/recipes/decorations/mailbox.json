@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "envelope:mailbox"
+        "recipes": "envelope:mailbox"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

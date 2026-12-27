@@ -1,0 +1,7 @@
+{
+  "break_sound": "envelope:block.paper.break",
+  "fall_sound": "envelope:block.paper.fall",
+  "hit_sound": "envelope:block.paper.hit",
+  "place_sound": "envelope:block.paper.place",
+  "step_sound": "envelope:block.paper.step"
+}

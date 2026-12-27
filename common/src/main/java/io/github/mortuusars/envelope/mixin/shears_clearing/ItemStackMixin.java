@@ -16,9 +16,6 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
     @Shadow
-    public abstract boolean is(Item item);
-
-    @Shadow
     public abstract Item getItem();
 
     @WrapOperation(method = "overrideStackedOnOther",

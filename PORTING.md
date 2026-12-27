@@ -6,6 +6,28 @@
 
 ## English
 
+### Minecraft 26.4
+
+This branch (`port-26.4`) carries the 1.21.11 port described below on to **Fabric / Minecraft 26.4**.
+Where this section and the text below disagree, this section is right.
+
+- **Mortaar** is the author's own 26.4 Fabric build (1.7.8), bundled in the jar, instead of the
+  repackaged copy.
+- **Left out:** the JEI, Create and Universal Graves integrations.
+- **Own copies of removed code:** the cycle button (`CycleButton`), the slot drawing
+  (`ScreenSlotWidget`) and the baby model scaling (`BabyModelTransform`).
+- **Package contents** are kept as item templates, because 26.4 reads loot tables and recipes before
+  item stacks can be created. The saved format is the same.
+- **Paper box falls:** 26.4 removed the block hook that kept a player falling through breaking paper
+  boxes, so a mixin on `Entity` does it.
+- **Data files** (loot tables, advancements, dovecote pool) are converted to the 26.4 format.
+- **Fixed, still in upstream 0.8.2:**
+  - three packets accepted a slot number one past the end;
+  - the server did not check how far away a mailbox was when a player placed or renamed it;
+  - placing a mailbox where one already stood could rename the existing one.
+
+- **Tests with other mods:** `prodClientGameTest -PextraMods=<folder> -PgameDir=<folder>`.
+
 ### Relationship to upstream
 
 This repository is a fork of [mortuusars/Envelope](https://github.com/mortuusars/Envelope),
